@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>إزاي الـ Byte بيوصل من جهازك للـ Server · شرح مصوّر</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0; --teal-line:#9dcfc8;
+  --indigo:#3b4cca; --indigo-soft:#eceefb;
+  --amber:#a85a06; --amber-soft:#fbf0e0; --amber-line:#e6cba0;
+  --red:#b3261e; --red-soft:#fbeae8;
+  --blue:#1d4ed8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#e9e7e2; color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:9px 16px 7px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+.count{font-size:12.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.track{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar{height:100%;width:10%;background:var(--teal);border-radius:2px;transition:width .35s ease}
+main{flex:1;padding:16px 16px 132px}
+.slide{display:none}
+.slide.active{display:block}
+.kicker{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin:0 0 2px}
+.kicker.n{color:var(--muted);font-weight:600;letter-spacing:0}
+h2{font-size:23px;line-height:1.4;margin:2px 0 2px;font-weight:800;letter-spacing:-.2px}
+.en{display:inline-block;direction:ltr;font-size:12.5px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+.lede{font-size:15.5px;margin:0 0 12px;color:#31363d}
+figure{margin:0 0 10px}
+svg{width:100%;height:auto;display:block;overflow:visible;max-width:540px;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+.take{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:12px 0 0}
+.take b{font-weight:700}
+.dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-top:9px}
+.add{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);vertical-align:middle;margin-inline-start:5px;font-weight:700;letter-spacing:.02em}
+details.gloss{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+details.gloss summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;list-style:none}
+details.gloss summary::-webkit-details-marker{display:none}
+details.gloss summary::before{content:"＋ ";font-weight:700}
+details.gloss[open] summary::before{content:"− "}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px;direction:ltr;text-align:right}
+details.gloss dd{margin:1px 0 0;color:#3a4048}
+.replay{margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.replay:active{background:var(--soft)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);z-index:30}
+.btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.3;cursor:default}
+/* ---------- animation engine ---------- */
+.slide .a{animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.3,1);animation-fill-mode:both;animation-play-state:paused;transform-box:view-box}
+.slide.go .a{animation-play-state:running}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,60)}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .slide .a{animation-duration:.001s!important;animation-delay:0s!important}
+}
+/* ---------- svg primitives ---------- */
+.box{fill:#fff;stroke:#c9ccd2;stroke-width:1.6}
+.box-soft{fill:var(--soft);stroke:#d5d7db;stroke-width:1.4}
+.chip{fill:#fff;stroke:var(--teal);stroke-width:1.6}
+.link{stroke:#c6c9cf;stroke-width:2;fill:none}
+.link-teal{stroke:var(--teal-line);stroke-width:2;fill:none}
+.link-dash{stroke:#c6c9cf;stroke-width:2;fill:none;stroke-dasharray:5 5}
+.t-mid{text-anchor:middle;dominant-baseline:middle}
+.t-end{text-anchor:end;dominant-baseline:middle}
+.t-rs{text-anchor:start;dominant-baseline:middle}
+.lbl{font-size:15px;font-weight:700;fill:var(--ink)}
+.lbl-sm{font-size:12px;fill:var(--muted)}
+.lbl-ar{font-size:13px;fill:var(--ink);font-weight:600}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:var(--ink);direction:ltr}
+.mono-s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted);direction:ltr}
+.tag{font-size:11.5px;font-weight:700;fill:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">ERP support · الحلقة 5</span>
+      <span class="count" id="count">1 / 14</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+  </header>
+  <main id="main"><style>
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;line-height:1.75;direction:ltr;text-align:left;overflow-x:auto;margin:10px 0 0;white-space:pre}
+pre.code .c{color:var(--muted)}
+.quiz .q{border-top:1px solid var(--line);padding:16px 0 4px}
+.quiz .q:first-of-type{border-top:0;padding-top:4px}
+.q-text{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;font-weight:700;margin:0 0 10px;line-height:1.5}
+.q-num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;margin-top:2px}
+.opts{display:grid;gap:8px}
+.opt{text-align:right;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--soft)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#0f766e;background:#e6f2f0;color:#0b5f59;font-weight:700}
+.opt.wrong{border-color:#b3261e;background:#fbeae8;color:#8f1d17}
+.why{font-size:13.5px;margin:9px 0 0;padding:9px 11px;border-radius:10px;background:var(--soft);color:#3a4048;line-height:1.6}
+.why.ok{background:#e6f2f0;color:#0b5f59}
+.why.no{background:#fbeae8;color:#8f1d17}
+.score{font-size:14px;color:#3a4048;margin:18px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-weight:700}
+</style>
+<!-- ============ 1 · العنوان ============ -->
+<section class="slide" data-slide="1">
+  <p class="kicker n">الحلقة 5 · الترحيل</p>
+  <h2>الرصيد اللي اتكرر مرتين</h2>
+  <p class="en">data migration · cutover</p>
+  <p class="lede">شركة بتسيب نظامها القديم وتنقل لـ ERP أول يناير. 12 ألف صنف، 3 آلاف عميل، وأرصدة افتتاحية 4.2 مليون. يوم 2 يناير تقرير المخزون بيقول 4.35 مليون. الفرق 150 ألف. الحلقة دي بتمشي مع الرحلة دي: من استخراج الملفات لحد أول يوم شغل على النظام الجديد.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 210" role="img" aria-label="خمس مراحل في الترحيل">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="20" y="30" width="108" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="74" y="52">استخراج</text>
+        <text class="mono-s t-mid" x="74" y="70">extract</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.35s">
+        <rect class="box" x="146" y="30" width="108" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="200" y="52">تحويل</text>
+        <text class="mono-s t-mid" x="200" y="70">map</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.6s">
+        <rect class="box" x="272" y="30" width="108" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="326" y="52">مسودة</text>
+        <text class="mono-s t-mid" x="326" y="70">stage</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:.85s">
+        <path class="link" d="M128 56 L146 56"/>
+        <path class="link" d="M254 56 L272 56"/>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.1s">
+        <rect x="76" y="122" width="108" height="52" rx="10" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="130" y="144" style="fill:#0b5f59">تحميل</text>
+        <text class="mono-s t-mid" x="130" y="162" style="fill:#0b5f59">load</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.35s">
+        <rect x="216" y="122" width="108" height="52" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="270" y="144" style="fill:#a85a06">مطابقة</text>
+        <text class="mono-s t-mid" x="270" y="162" style="fill:#a85a06">reconcile</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.6s">
+        <path class="link" d="M326 82 L326 96 L130 96 L130 122"/>
+        <path class="link" d="M184 148 L216 148"/>
+      </g>
+    </svg>
+    <figcaption>خمس محطات. الترتيب مش اختياري، وكل محطة ليها مخرج بيتشاف.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>الترحيل مش نسخ بيانات. هو نقل مسؤولية: من بكرة الرقم ده هو الحقيقة.</span></div>
+  <div class="take"><span class="dot"></span><span>والفرق اللي مش مطابق، محدش هيلاقيه غيرك.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 2 · الخمس مراحل ============ -->
+<section class="slide" data-slide="2">
+  <p class="kicker">الصورة الكبيرة</p>
+  <h2>كل مرحلة بتسلّم مخرج</h2>
+  <p class="en">stages and outputs</p>
+  <p class="lede">لو مرحلة طلعت غلط، اللي بعدها بيورث الغلط ويزوّده. عشان كده كل مرحلة ليها ملف أو تقرير بيتشاف لوحده، مش مجرد خطوة في دماغك.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 236" role="img" aria-label="مراحل الترحيل ومخرجاتها">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="12" width="364" height="38" rx="9"/>
+        <text class="mono t-rs" x="30" y="32">extract</text>
+        <text class="lbl-sm t-rs" x="370" y="32">ملف خام: أصناف، عملاء، أرصدة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.3s">
+        <rect class="box-soft" x="18" y="58" width="364" height="38" rx="9"/>
+        <text class="mono t-rs" x="30" y="78">map</text>
+        <text class="lbl-sm t-rs" x="370" y="78">جدول تحويل: كل عمود قديم ← جديد</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect class="box-soft" x="18" y="104" width="364" height="38" rx="9"/>
+        <text class="mono t-rs" x="30" y="124">stage</text>
+        <text class="lbl-sm t-rs" x="370" y="124">جداول مسودة + تقرير سطور مرفوضة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.7s">
+        <rect class="box" x="18" y="150" width="364" height="38" rx="9"/>
+        <text class="mono t-rs" x="30" y="170">load</text>
+        <text class="lbl-sm t-rs" x="370" y="170">سجلات في الجداول الحقيقية + رقم دفعة</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.95s;transform-origin:200px 207px">
+        <rect x="18" y="196" width="364" height="34" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono t-rs" x="30" y="215" style="fill:#0b5f59">reconcile</text>
+        <text class="lbl-sm t-rs" x="370" y="215" style="fill:#0b5f59">تقرير مطابقة: أعداد ومجاميع</text>
+      </g>
+    </svg>
+    <figcaption>خمس مخرجات. لو مخرج ناقص، مفيش رجوع ومفيش إثبات.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>أول سؤال في أي ترحيل: إيه مخرج كل مرحلة؟ لو الإجابة «بنشوفها على الشاشة»، يبقى مفيش مخرج.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 3 · staging ============ -->
+<section class="slide" data-slide="3">
+  <p class="kicker">المرحلة 3</p>
+  <h2>اكتب في مسودة، مش في الشغل</h2>
+  <p class="en">staging tables</p>
+  <p class="lede">الـ staging جداول بنفس شكل الهدف، بس مش هي اللي التقارير بتقرا منها. بتحمّل فيها، بتفحص، بتصلّح، وبعدين بتنقل للجداول الحقيقية مرة واحدة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 220" role="img" aria-label="من النظام القديم للمسودة للجداول الحقيقية">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="12" y="30" width="96" height="56" rx="10"/>
+        <text class="lbl-ar t-mid" x="60" y="52">النظام القديم</text>
+        <text class="mono-s t-mid" x="60" y="70">export</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.45s">
+        <rect x="140" y="30" width="112" height="56" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="196" y="52" style="fill:#a85a06">جداول مسودة</text>
+        <text class="mono-s t-mid" x="196" y="70" style="fill:#a85a06">stg_item</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.8s">
+        <rect class="box" x="288" y="30" width="100" height="56" rx="10"/>
+        <text class="lbl-ar t-mid" x="338" y="52">الجداول</text>
+        <text class="mono-s t-mid" x="338" y="70">item</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.05s">
+        <path class="link" d="M108 58 L140 58"/>
+        <path d="M252 58 L288 58" stroke="#c6c9cf" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.5s;transform-origin:200px 150px">
+        <rect x="108" y="118" width="176" height="44" rx="9" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="196" y="136" style="fill:#8f1d17">تحقق ومطابقة</text>
+        <text class="mono-s t-mid" x="196" y="152" style="fill:#8f1d17">validate → then load</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.9s">
+        <path d="M196 86 L196 118" stroke="#b3261e" stroke-width="2" fill="none"/>
+        <text class="lbl-sm t-mid" x="200" y="196">التحميل المباشر في الجداول الحقيقية ممنوع</text>
+      </g>
+    </svg>
+    <figcaption>المسودة مساحة آمنة: تحذف منها، تعيد، تجرب، ومفيش أثر على الشغل.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>لو حمّلت في الجدول الحقيقي على طول، أول سطر غلط بيلمس تقارير الشغل قبل ما تشوفه.</span></div>
+  <div class="take"><span class="dot"></span><span>وفي الشغل: وجود جداول staging هو أول علامة إن الترحيل ده متخطط، مش محاولة.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 4 · mapping ============ -->
+<section class="slide" data-slide="4">
+  <p class="kicker">المرحلة 2</p>
+  <h2>التحويل: كل قيمة ليها مقابل</h2>
+  <p class="en">field mapping</p>
+  <p class="lede">مش كفاية تنقل العمود. لازم تعرف كل قيمة غريبة هتتحول لإيه في النظام الجديد. الوحدة «كرتونة» في القديم، في الجديد لازم كود معرّف. ولو القيمة مش موجودة، بتطلع في تقرير، مش بتتجاهل.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 214" role="img" aria-label="جدول تحويل بين القديم والجديد">
+      <g class="a" style="animation-name:fade;animation-delay:.1s">
+        <text class="lbl-sm t-end" x="366" y="18">النظام القديم</text>
+        <text class="lbl-sm t-rs" x="34" y="18">الـ ERP</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.3s">
+        <rect class="box-soft" x="18" y="28" width="364" height="38" rx="9"/>
+        <text class="mono t-end" x="366" y="48">UOM = CRTN</text>
+        <text class="mono t-rs" x="34" y="48" style="fill:#0f766e">UOM_CODE = CTN</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.55s">
+        <rect class="box-soft" x="18" y="74" width="364" height="38" rx="9"/>
+        <text class="mono t-end" x="366" y="94">TAX = 15</text>
+        <text class="mono t-rs" x="34" y="94" style="fill:#0f766e">TAX_CODE = SR15</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.8s">
+        <rect class="box-soft" x="18" y="120" width="364" height="38" rx="9"/>
+        <text class="mono t-end" x="366" y="140">STATUS = A</text>
+        <text class="mono t-rs" x="34" y="140" style="fill:#0f766e">IS_ACTIVE = 1</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.15s;transform-origin:200px 181px">
+        <rect x="18" y="166" width="364" height="34" rx="9" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-sm t-rs" x="370" y="185" style="fill:#a85a06">قيمة مش في الجدول ← تقرير «غير معروفة»</text>
+      </g>
+    </svg>
+    <figcaption>الـ mapping مستند مكتوب، بيتراجع من صاحب العملية قبل التحميل.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>التحويل اللي في دماغك مش تحويل. هيتنسى، ومحدش هيعرف ليه الرقم اتحول كده.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 5 · قواعد التحقق ============ -->
+<section class="slide" data-slide="5">
+  <p class="kicker">قبل التحميل</p>
+  <h2>خمس قواعد بتمنع السطر الغلط</h2>
+  <p class="en">validation rules</p>
+  <p class="lede">القواعد دي بتتكتب مرة، وبتشتغل على كل سطر. وكل قاعدة ليها تقرير بالسطور اللي فشلت، عشان تصلّحها في الملف مش بعد التحميل.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 236" role="img" aria-label="خمس قواعد تحقق">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="8" width="364" height="38" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="27">type / length</text>
+        <text class="lbl-sm t-rs" x="370" y="27">النوع والطول: رقم في عمود نص؟</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.28s">
+        <rect class="box-soft" x="18" y="54" width="364" height="38" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="73">required</text>
+        <text class="lbl-sm t-rs" x="370" y="73">فاضي في حقل إلزامي: كود أو تاريخ</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.46s">
+        <rect class="box-soft" x="18" y="100" width="364" height="38" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="119">unique key</text>
+        <text class="lbl-sm t-rs" x="370" y="119">نفس كود الصنف متكرر مرتين</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.64s">
+        <rect class="box-soft" x="18" y="146" width="364" height="38" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="165">reference exists</text>
+        <text class="lbl-sm t-rs" x="370" y="165">عميل مش موجود، أو مستودع مش معرّف</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.85s;transform-origin:200px 211px">
+        <rect x="18" y="192" width="364" height="38" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono-s t-rs" x="30" y="211" style="fill:#0b5f59">balance / range</text>
+        <text class="lbl-sm t-rs" x="370" y="211" style="fill:#0b5f59">مدين = دائن، وكمية مش سالبة</text>
+      </g>
+    </svg>
+    <figcaption>القاعدة اللي مش مكتوبة كـ rule، هتتصلح بالإيد بعد التحميل.</figcaption>
+  </figure>
+  <pre class="code"><span class="c">-- سطور مرفوضة: كود مكرر في المسودة</span>
+select item_code, count(*) as n
+from stg_item
+group by item_code
+having count(*) &gt; 1;</pre>
+  <div class="take"><span class="dot"></span><span>الإصلاح في الملف أرخص من الإصلاح في النظام: الملف بتعيد تحميله، السجل الغلط بيلزق.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 6 · المطابقة ============ -->
+<section class="slide" data-slide="6">
+  <p class="kicker">المرحلة 5</p>
+  <h2>المطابقة: رقمين جنب بعض</h2>
+  <p class="en">reconciliation</p>
+  <p class="lede">المطابقة مش إحساس إن كل حاجة تمام. هي عددين ومجموعين، بيتقارنوا قبل وبعد. الفرق المسموح صفر، وأي فرق تاني بيتكتب بسببه.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 232" role="img" aria-label="مطابقة الأعداد والمجاميع">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="14" width="364" height="42" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="35">count</text>
+        <text class="mono-s t-mid" x="200" y="35">12,000 = 12,000</text>
+        <text class="lbl-sm t-rs" x="366" y="35" style="fill:#0f766e">تمام</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.4s">
+        <rect class="box-soft" x="18" y="64" width="364" height="42" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="85">sum</text>
+        <text class="mono-s t-mid" x="200" y="85">4,200,000 = 4,200,000</text>
+        <text class="lbl-sm t-rs" x="366" y="85" style="fill:#0f766e">تمام</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.8s;transform-origin:200px 137px">
+        <rect x="18" y="114" width="364" height="46" rx="9" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="mono-s t-rs" x="30" y="137" style="fill:#8f1d17">distinct codes</text>
+        <text class="mono-s t-mid" x="200" y="137" style="fill:#8f1d17">12,000 ≠ 11,997</text>
+        <text class="lbl-sm t-rs" x="366" y="137" style="fill:#8f1d17">3 مكرر</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.2s">
+        <text class="lbl-sm t-mid" x="200" y="190">العدد مطابق والمجموع مطابق، وبرضه في 3 أكواد اتكررت</text>
+        <text class="lbl-sm t-mid" x="200" y="214">عشان كده بتقارن أكتر من مقياس، مش واحد</text>
+      </g>
+    </svg>
+    <figcaption>ثلاث مقاييس على الأقل: العدد، المجموع، وعدد المفاتيح المختلفة.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>الفرق اللي مالوش تفسير مكتوب = ترحيل مش خلص. حتى لو الشغل بدأ.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 7 · الأرصدة الافتتاحية ============ -->
+<section class="slide" data-slide="7">
+  <p class="kicker">المحاسبة</p>
+  <h2>الرصيد الافتتاحي مش حركة</h2>
+  <p class="en">opening balances and cutover date</p>
+  <p class="lede">الرصيد الافتتاحي هو نقطة البداية: صورة الدفاتر في لحظة معينة. كل اللي قبل تاريخ القطع بيتحول رصيد، وكل اللي بعده بيدخل حركة عادية. ولو رصيد مش متوازن، الدفاتر مش هتقفل.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 236" role="img" aria-label="تاريخ القطع والأرصدة الافتتاحية">
+      <g class="a" style="animation-name:fade;animation-delay:.1s">
+        <path class="link" d="M24 118 L376 118"/>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.4s">
+        <rect class="box-soft" x="18" y="34" width="150" height="56" rx="9"/>
+        <text class="lbl-ar t-mid" x="93" y="56">النظام القديم</text>
+        <text class="lbl-sm t-mid" x="93" y="76">حركات كل يوم</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.7s">
+        <rect class="box" x="232" y="34" width="150" height="56" rx="9"/>
+        <text class="lbl-ar t-mid" x="307" y="56">النظام الجديد</text>
+        <text class="lbl-sm t-mid" x="307" y="76">رصيد افتتاحي + حركات</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.05s;transform-origin:200px 118px">
+        <circle cx="200" cy="118" r="9" fill="#fff" stroke="#0f766e" stroke-width="2.5"/>
+        <text class="lbl-sm t-mid" x="200" y="104">تاريخ القطع</text>
+        <text class="mono-s t-mid" x="200" y="142">2026-01-01</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.4s">
+        <rect x="106" y="170" width="188" height="42" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="lbl-sm t-mid" x="200" y="191" style="fill:#0b5f59">مجموع المدين = مجموع الدائن</text>
+      </g>
+    </svg>
+    <figcaption>حركة قبل القطع اتحمّلت كحركة = الرقم اتحسب مرتين.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>لو الرصيد مش متوازن، العيب في بيانات الترحيل مش في المحاسبة.</span></div>
+  <div class="take"><span class="dot"></span><span>وفي الشغل: أول حاجة تطلبها في ترحيل مالي هي تقرير ميزان المراجعة الافتتاحي.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 8 · القطع ============ -->
+<section class="slide" data-slide="8">
+  <p class="kicker">لحظة الانتقال</p>
+  <h2>نافذة القطع: ساعات الشغل واقف</h2>
+  <p class="en">cutover window</p>
+  <p class="lede">في لحظة معينة بتقفل الشغل في القديم، بتنقل، بتطابق، بتفتح في الجديد. المدة دي لازم تكون متفق عليها مع الشغل، ومكتوبة: مين بيعمل إيه والساعة كام.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="نافذة القطع">
+      <g class="a" style="animation-name:fade;animation-delay:.1s">
+        <rect x="120" y="70" width="160" height="80" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="200" y="100" style="fill:#8f1d17">الشغل واقف</text>
+        <text class="mono-s t-mid" x="200" y="122" style="fill:#8f1d17">freeze</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.4s">
+        <rect class="box-soft" x="18" y="70" width="88" height="80" rx="9"/>
+        <text class="mono-s t-mid" x="62" y="100">T-1</text>
+        <text class="lbl-sm t-mid" x="62" y="122">آخر شغل</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.7s">
+        <rect class="box-soft" x="294" y="70" width="88" height="80" rx="9"/>
+        <text class="mono-s t-mid" x="338" y="100">T+1</text>
+        <text class="lbl-sm t-mid" x="338" y="122">أول فواتير</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.1s">
+        <text class="lbl-sm t-mid" x="200" y="186">قصيرة زيادة: مطابقة مستعجلة وأخطاء</text>
+        <text class="lbl-sm t-mid" x="200" y="210">طويلة زيادة: الشغل واقف وخسارة</text>
+      </g>
+    </svg>
+    <figcaption>النافذة بتتفق قبلها بأسبوع، وبتتجرب على بيئة الاختبار قبلها بيوم.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>مفيش نافذة معناها شغل مفتوح أثناء التحميل: سجل بيتكتب في القديم وضاع.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 9 · الرجوع ============ -->
+<section class="slide" data-slide="9">
+  <p class="kicker">لو غلط</p>
+  <h2>خطة الرجوع قبل ما تبدأ</h2>
+  <p class="en">rollback plan</p>
+  <p class="lede">قبل أول سطر بتحمّله، لازم تعرف إزاي ترجع: نسخة كاملة من قاعدة البيانات، خطوات إلغاء مكتوبة، وشخص مخوّل يقول «ارجعوا».</p>
+
+  <figure>
+    <svg viewBox="0 0 400 226" role="img" aria-label="قرار الرجوع بعد المطابقة">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="112" y="14" width="176" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="200" y="36">المطابقة طلعت تمام؟</text>
+        <text class="mono-s t-mid" x="200" y="54">reconcile = 0 diff</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.45s">
+        <rect x="26" y="112" width="150" height="52" rx="10" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="101" y="134" style="fill:#0b5f59">افتح الشغل</text>
+        <text class="mono-s t-mid" x="101" y="152" style="fill:#0b5f59">go live</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.75s">
+        <rect x="224" y="112" width="150" height="52" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="299" y="134" style="fill:#8f1d17">ارجع للنسخة</text>
+        <text class="mono-s t-mid" x="299" y="152" style="fill:#8f1d17">rollback</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.05s">
+        <path class="link" d="M160 66 L101 66 L101 112"/>
+        <path class="link" d="M240 66 L299 66 L299 112"/>
+        <text class="lbl-sm t-mid" x="200" y="192">النسخة الاحتياطية بتتاخد بعد إقفال القديم وقبل أول تحميل</text>
+        <text class="lbl-sm t-mid" x="200" y="216">والرجوع اللي مش متجرب مش خطة</text>
+      </g>
+    </svg>
+    <figcaption>نسخة + خطوات + صلاحية قرار. التلاتة قبل التحميل، مش بعده.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>أصعب موقف في الترحيل: تعرف إن في غلط، ومش عارف ترجع لأن مفيش نسخة.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 10 · إعادة التحميل ============ -->
+<section class="slide" data-slide="10">
+  <p class="kicker">أمان التكرار</p>
+  <h2>هتعيد التحميل خمس مرات. عادي</h2>
+  <p class="en">idempotent load</p>
+  <p class="lede">الإعادة جزء من الشغل، والخطر إن كل إعادة تضيف نسخة. الحل: مفتاح طبيعي (كود الصنف) + upsert، أو رقم دفعة بيتحذف قبل كل إعادة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 200" role="img" aria-label="مقارنة insert مع upsert">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect x="18" y="14" width="172" height="140" rx="11" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="mono t-mid" x="104" y="40" style="fill:#8f1d17">insert</text>
+        <text class="lbl-sm t-mid" x="104" y="70">إعادة واحدة</text>
+        <text class="mono-s t-mid" x="104" y="94">12,000 → 24,000</text>
+        <text class="lbl-sm t-mid" x="104" y="124" style="fill:#8f1d17">سجلات مكررة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect x="210" y="14" width="172" height="140" rx="11" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono t-mid" x="296" y="40" style="fill:#0b5f59">upsert</text>
+        <text class="lbl-sm t-mid" x="296" y="70">إعادة عشر مرات</text>
+        <text class="mono-s t-mid" x="296" y="94" style="fill:#0b5f59">12,000 → 12,000</text>
+        <text class="lbl-sm t-mid" x="296" y="124" style="fill:#0b5f59">نفس النتيجة</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:.9s">
+        <text class="lbl-sm t-mid" x="200" y="182">الفرق مش في السرعة. الفرق إن الإعادة آمنة.</text>
+      </g>
+    </svg>
+    <figcaption>جرب الإعادة مرتين على نفس الملف. لو العدد اتغير، التحميل مش آمن.</figcaption>
+  </figure>
+  <pre class="code"><span class="c">-- upsert على المفتاح الطبيعي</span>
+insert into item (code, name)
+select code, name from stg_item
+on conflict (code) do update set name = excluded.name;</pre>
+  <div class="take"><span class="dot"></span><span>وفي الشغل: التحميل اللي بيقبل الإعادة بيلغي الحاجة لساعات إضافية كل مرة.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 11 · أشهر الأخطاء ============ -->
+<section class="slide" data-slide="11">
+  <p class="kicker">اللي بيتكرر</p>
+  <h2>خمس أخطاء بتظهر بعد الفتح</h2>
+  <p class="en">common failures</p>
+  <p class="lede">الأخطاء دي مش غريبة، هي نفسها في كل ترحيل تقريبًا. الفرق إن اللي بيعرفها بيحط لها قاعدة تحقق قبل التحميل، واللي ميعرفهاش بيلاقيها في أول تقرير.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 240" role="img" aria-label="أشهر أخطاء الترحيل">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="8" width="364" height="40" rx="9"/>
+        <text class="lbl-ar t-rs" x="370" y="32">كود مكرر: نفس الصنف مرتين</text>
+        <text class="mono-s t-rs" x="30" y="32">duplicate</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.28s">
+        <rect class="box-soft" x="18" y="56" width="364" height="40" rx="9"/>
+        <text class="lbl-ar t-rs" x="370" y="80">وحدة قياس مختلفة: كرتونة بقت حبة</text>
+        <text class="mono-s t-rs" x="30" y="80">UOM</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.46s">
+        <rect class="box-soft" x="18" y="104" width="364" height="40" rx="9"/>
+        <text class="lbl-ar t-rs" x="370" y="128">رصيد مش متوازن: مدين ≠ دائن</text>
+        <text class="mono-s t-rs" x="30" y="128">balance</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.64s">
+        <rect class="box-soft" x="18" y="152" width="364" height="40" rx="9"/>
+        <text class="lbl-ar t-rs" x="370" y="176">حقل إلزامي فاضي: مستودع أو ضريبة</text>
+        <text class="mono-s t-rs" x="30" y="176">null</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.85s;transform-origin:200px 215px">
+        <rect x="18" y="200" width="364" height="34" rx="9" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-ar t-rs" x="370" y="219" style="fill:#a85a06">تاريخ غلط: صيغة يوم/شهر، أو وقت بمنطقة تانية</text>
+      </g>
+    </svg>
+    <figcaption>كل واحدة ليها قاعدة تحقق. القاعدة أرخص من التصحيح.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>التاريخ بالذات: نفس الملف بيتقرا February في نظام، و1 فبراير في نظام تاني. اتفق على الصيغة قبل التصدير.</span></div>
+  <div class="take"><span class="dot"></span><span>وأكواد فيها أصفار على الشمال: Excel بيحولها رقم، والصفر بيروح.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 12 · بعد الترحيل ============ -->
+<section class="slide" data-slide="12">
+  <p class="kicker">الدعم بعد الفتح</p>
+  <h2>أول أسبوع هو اللي بيفضل في الذاكرة</h2>
+  <p class="en">the week after cutover</p>
+  <p class="lede">أغلب التذاكر هتكون «الرصيد مش زي القديم». الحل مش إنك تصلّح سجل سجل، هو تقرير مطابقة بيفك الفرق لمكوناته: مخزون، أرصدة، أسعار، ضرائب.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 214" role="img" aria-label="تفكيك فرق الرصيد لمكوناته">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="18" y="14" width="364" height="44" rx="9"/>
+        <text class="lbl-ar t-rs" x="370" y="41">تذكرة: الرصيد مش زي القديم</text>
+        <text class="mono-s t-rs" x="30" y="41">diff 150,000</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.4s">
+        <rect class="box-soft" x="18" y="74" width="176" height="40" rx="9"/>
+        <text class="lbl-sm t-mid" x="106" y="98">مخزون: كمية في مستودع غلط</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.55s">
+        <rect class="box-soft" x="206" y="74" width="176" height="40" rx="9"/>
+        <text class="lbl-sm t-mid" x="294" y="98">أرصدة: قيد قبل القطع</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.7s">
+        <rect class="box-soft" x="18" y="122" width="176" height="40" rx="9"/>
+        <text class="lbl-sm t-mid" x="106" y="146">أسعار: سعر قديم اتحدث</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.85s">
+        <rect class="box-soft" x="206" y="122" width="176" height="40" rx="9"/>
+        <text class="lbl-sm t-mid" x="294" y="146">ضرائب: كود مش معرّف</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.15s">
+        <text class="lbl-sm t-mid" x="200" y="192">كل مكوّن ليه تقرير. الفرق الكبير بيبقى أربع فروق صغيرة</text>
+      </g>
+    </svg>
+    <figcaption>الفرق بيتفك، مش بيتصلّح بالتخمين.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>خليك محتفظ بملف الترحيل وتقرير المطابقة: أي رقم هيتسأل عنه بعد شهرين، إنت اللي هتجاوب.</span></div>
+  <div class="take"><span class="dot"></span><span>وأي تصحيح بعد الترحيل يتعمل بـ adjustment موثق، مش بتعديل مباشر في الجدول.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 13 · خلاصة ============ -->
+<section class="slide" data-slide="13">
+  <p class="kicker">خلاصة</p>
+  <h2>أربعة مش بينفع تنساهم</h2>
+  <p class="en">checklist</p>
+  <p class="lede">لو هتعمل ترحيل بكرة، الأربعة دول هما الفرق بين ترحيل ونقل ملفات.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 236" role="img" aria-label="قائمة الترحيل">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="10" width="364" height="46" rx="9"/>
+        <text class="mono t-rs" x="30" y="36">1</text>
+        <text class="lbl-sm t-rs" x="366" y="36">مسودة قبل الجداول الحقيقية</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.3s">
+        <rect class="box-soft" x="18" y="64" width="364" height="46" rx="9"/>
+        <text class="mono t-rs" x="30" y="90">2</text>
+        <text class="lbl-sm t-rs" x="366" y="90">قواعد تحقق مكتوبة وتقرير سطور مرفوضة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect class="box-soft" x="18" y="118" width="364" height="46" rx="9"/>
+        <text class="mono t-rs" x="30" y="144">3</text>
+        <text class="lbl-sm t-rs" x="366" y="144">مطابقة بثلاث مقاييس: عدد، مجموع، مفاتيح</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.75s;transform-origin:200px 195px">
+        <rect x="18" y="172" width="364" height="46" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono t-rs" x="30" y="198" style="fill:#0b5f59">4</text>
+        <text class="lbl-sm t-rs" x="366" y="198" style="fill:#0b5f59">نسخة رجوع متجربة + تحميل بيقبل الإعادة</text>
+      </g>
+    </svg>
+    <figcaption>الأربعة دول بيتحضروا قبل يوم الترحيل، مش في يومه.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>الحلقة الجاية: الأداء. الشاشة اللي بتقعد 40 ثانية، إزاي تلاقي السبب فين.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 14 · اختبر نفسك ============ -->
+<section class="slide" data-slide="14">
+  <p class="kicker">اختبر نفسك</p>
+  <h2>8 أسئلة على اللي شفته</h2>
+  <p class="en">self-check</p>
+  <p class="lede">كل سؤال ليه إجابة واحدة صح. أول ما تختار، هتعرف صح ولا غلط وليه.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-answer="1" data-why="التحميل في الجداول الحقيقية آخر خطوة. المسودة هي المكان اللي بتصلّح فيه، عشان الغلط ميوصلش لتقارير الشغل.">
+      <p class="q-text"><span class="q-num">1</span><span>إمتى تحمّل البيانات في الجداول الحقيقية؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">أول ما الملف يوصل من النظام القديم</button>
+        <button class="opt" type="button">بعد ما تعدّي قواعد التحقق والمطابقة في الـ staging</button>
+        <button class="opt" type="button">بعد ما الشغل يبدأ ويشتكي</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="التكرار بيخلي العدد يزيد بنفس مقدار الزيادة في المجموع، فالمقياسين يعدّوا. عدد المفاتيح المختلفة هو اللي بيكشفه.">
+      <p class="q-text"><span class="q-num">2</span><span>العدد مطابق والمجموع مطابق، بس عدد الأكواد المختلفة أقل. يعني إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">مفيش مشكلة، المقياسين عدّوا</button>
+        <button class="opt" type="button">في أكواد مكررة: نفس الكود بأكتر من سجل</button>
+        <button class="opt" type="button">المجموع محسوب غلط</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="النظام مش بيعمل توازن لوحده. المدين والدائن بييجوا من البيانات، فلو مش متوازنين فالملف أو التحويل هو السبب.">
+      <p class="q-text"><span class="q-num">3</span><span>الرصيد الافتتاحي طلع مدين ≠ دائن. المشكلة فين؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">في النظام الجديد، محتاج إعداد</button>
+        <button class="opt" type="button">في بيانات الترحيل نفسها</button>
+        <button class="opt" type="button">في الضرائب</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الإعادة بتحصل كذا مرة في الترحيل. upsert بيحدّث الموجود ويضيف الجديد، فالنتيجة نفسها مهما أعدت.">
+      <p class="q-text"><span class="q-num">4</span><span>ليه بتحمّل بـ upsert على المفتاح الطبيعي؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">عشان التحميل يبقى أسرع</button>
+        <button class="opt" type="button">عشان إعادة التحميل متكررش السجلات</button>
+        <button class="opt" type="button">عشان تحذف السجلات القديمة</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="كل اللي قبل القطع بيتحول رصيد. تحميله كمان كحركة بيضيفه فوق الرصيد، فالنتيجة رقم مضاعف.">
+      <p class="q-text"><span class="q-num">5</span><span>فاتورة بتاريخ قبل تاريخ القطع اتحمّلت كحركة عادية. الأثر؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">مفيش أثر</button>
+        <button class="opt" type="button">الرقم اتحسب مرتين: مرة في الرصيد الافتتاحي ومرة كحركة</button>
+        <button class="opt" type="button">الفاتورة بتختفي</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="القيمة الغريبة غالبًا معناها قاعدة شغل مش موجودة في الجدول. تجاهلها بيحوّل سجل صح لسجل غلط بصمت.">
+      <p class="q-text"><span class="q-num">6</span><span>في جدول التحويل ظهرت قيمة «مش معروفة». تعمل إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تتجاهلها وتكمّل</button>
+        <button class="opt" type="button">تستبدلها بأقرب قيمة شبهها</button>
+        <button class="opt" type="button">تطلعها في تقرير وتراجعها مع صاحب العملية قبل التحميل</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="الرجوع اللي مش متجرب مش خطة. تجربه قبل يوم الترحيل هو اللي بيخليه خيار حقيقي.">
+      <p class="q-text"><span class="q-num">7</span><span>إمتى تتأكد إن خطة الرجوع شغالة؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">قبل الترحيل، بتجربة على بيئة الاختبار</button>
+        <button class="opt" type="button">لو الترحيل فشل، ساعتها نشوف</button>
+        <button class="opt" type="button">بعد الفتح، لو الشغل اشتكى</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="المشكلة بتحصل قبل التحميل، وقت التحويل لرقم. لو استنيت لحد بعد التحميل بتصلّح سجلات بالمئات بدل ما تصلّح العمود مرة.">
+      <p class="q-text"><span class="q-num">8</span><span>عمود أكواد فيه أصفار على الشمال اتحوّل لأرقام في Excel. الإصلاح الصح؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تضيف الأصفار بالإيد بعد التحميل</button>
+        <button class="opt" type="button">تعالج العمود كنص قبل التصدير، وتحمّله كـ text</button>
+        <button class="opt" type="button">تسيبه، الصفر مش مهم</button>
+      </div>
+    </div>
+    <p class="score" id="score">جاوبت 0 من 8، وصح 0.</p>
+    <button class="replay" type="button" id="reset">↻ من الأول</button>
+  </div>
+</section>
+  </main>
+  <nav class="nav">
+    <button class="btn" type="button" id="prev">اللي قبله</button>
+    <button class="btn primary" type="button" id="next">اللي بعده</button>
+  </nav>
+</div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var count = document.getElementById('count');
+  var bar = document.getElementById('bar');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('active', k === i);
+      s.classList.remove('go');
+    });
+    var s = slides[i];
+    void s.offsetWidth;
+    s.classList.add('go');
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    window.scrollTo(0, 0);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function replay(){
+    var s = slides[i];
+    s.classList.remove('go');
+    void s.offsetWidth;
+    s.classList.add('go');
+  }
+
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  [].slice.call(document.querySelectorAll('[data-replay]')).forEach(function(b){
+    b.addEventListener('click', replay);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') { show(i + 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') { show(i - 1); }
+    else if (e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'r' || e.key === 'R') { replay(); }
+  });
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 55) { show(dx < 0 ? i + 1 : i - 1); }
+  }, {passive: true});
+
+  var answered = 0, correct = 0;
+  var total = document.querySelectorAll('.q').length;
+  var score = document.getElementById('score');
+  [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+    var ans = parseInt(q.getAttribute('data-answer'), 10);
+    var why = q.getAttribute('data-why');
+    var opts = [].slice.call(q.querySelectorAll('.opt'));
+    var done = false;
+    opts.forEach(function(btn, k){
+      btn.addEventListener('click', function(){
+        if (done) return;
+        done = true;
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if (j === ans) o.classList.add('right');
+          if (j === k && k !== ans) o.classList.add('wrong');
+        });
+        var note = document.createElement('p');
+        note.className = 'why ' + (k === ans ? 'ok' : 'no');
+        note.textContent = (k === ans ? 'صح. ' : 'مش صح. ') + why;
+        q.appendChild(note);
+        answered++;
+        if (k === ans) correct++;
+        score.textContent = 'جاوبت ' + answered + ' من ' + total + '، وصح ' + correct + '.';
+      });
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    answered = 0; correct = 0;
+    score.textContent = 'جاوبت 0 من ' + total + '، وصح 0.';
+    [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(o){
+        o.disabled = false; o.classList.remove('right', 'wrong');
+      });
+      var w = q.querySelector('.why');
+      if (w) w.parentNode.removeChild(w);
+      q.setAttribute('data-done', '');
+    });
+    replay();
+  });
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isFinite(start) && start > 0 ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
