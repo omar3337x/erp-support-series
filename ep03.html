@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الكرسي اللي تكلفته اتغيرت · Costing</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0; --teal-line:#9dcfc8;
+  --indigo:#3b4cca; --indigo-soft:#eceefb;
+  --amber:#a85a06; --amber-soft:#fbf0e0; --amber-line:#e6cba0;
+  --red:#b3261e; --red-soft:#fbeae8;
+  --blue:#1d4ed8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#e9e7e2; color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:9px 16px 7px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+.count{font-size:12.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.track{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar{height:100%;width:10%;background:var(--teal);border-radius:2px;transition:width .35s ease}
+main{flex:1;padding:16px 16px 132px}
+.slide{display:none}
+.slide.active{display:block}
+.kicker{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin:0 0 2px}
+.kicker.n{color:var(--muted);font-weight:600;letter-spacing:0}
+h2{font-size:23px;line-height:1.4;margin:2px 0 2px;font-weight:800;letter-spacing:-.2px}
+.en{display:inline-block;direction:ltr;font-size:12.5px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+.lede{font-size:15.5px;margin:0 0 12px;color:#31363d}
+figure{margin:0 0 10px}
+svg{width:100%;height:auto;display:block;overflow:visible;max-width:540px;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+.take{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:12px 0 0}
+.take b{font-weight:700}
+.dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-top:9px}
+.add{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);vertical-align:middle;margin-inline-start:5px;font-weight:700;letter-spacing:.02em}
+details.gloss{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+details.gloss summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;list-style:none}
+details.gloss summary::-webkit-details-marker{display:none}
+details.gloss summary::before{content:"＋ ";font-weight:700}
+details.gloss[open] summary::before{content:"− "}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px;direction:ltr;text-align:right}
+details.gloss dd{margin:1px 0 0;color:#3a4048}
+.replay{margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.replay:active{background:var(--soft)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);z-index:30}
+.btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.3;cursor:default}
+/* ---------- animation engine ---------- */
+.slide .a{animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.3,1);animation-fill-mode:both;animation-play-state:paused;transform-box:view-box}
+.slide.go .a{animation-play-state:running}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,60)}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .slide .a{animation-duration:.001s!important;animation-delay:0s!important}
+}
+/* ---------- svg primitives ---------- */
+.box{fill:#fff;stroke:#c9ccd2;stroke-width:1.6}
+.box-soft{fill:var(--soft);stroke:#d5d7db;stroke-width:1.4}
+.chip{fill:#fff;stroke:var(--teal);stroke-width:1.6}
+.link{stroke:#c6c9cf;stroke-width:2;fill:none}
+.link-teal{stroke:var(--teal-line);stroke-width:2;fill:none}
+.link-dash{stroke:#c6c9cf;stroke-width:2;fill:none;stroke-dasharray:5 5}
+.t-mid{text-anchor:middle;dominant-baseline:middle}
+.t-end{text-anchor:end;dominant-baseline:middle}
+.t-rs{text-anchor:start;dominant-baseline:middle}
+.lbl{font-size:15px;font-weight:700;fill:var(--ink)}
+.lbl-sm{font-size:12px;fill:var(--muted)}
+.lbl-ar{font-size:13px;fill:var(--ink);font-weight:600}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:var(--ink);direction:ltr}
+.mono-s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted);direction:ltr}
+.tag{font-size:11.5px;font-weight:700;fill:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">ERP support · الحلقة 3</span>
+      <span class="count" id="count">1 / 10</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+  </header>
+  <main id="main"><style>
+@keyframes travel{from{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(var(--tx,0px),var(--ty,0px));opacity:1}}
+</style>
+
+<!-- ============ 1 · العنوان ============ -->
+<section class="slide" data-slide="1">
+  <p class="kicker n">الحلقة 3 · التكلفة</p>
+  <h2>الكرسي اللي تكلفته اتغيرت</h2>
+  <p class="en">costing: standard · WIP · landed · variance</p>
+  <p class="lede">مصنع بيعمل كرسي خشب. النظام بيحسب تكلفته بـ 450 جنيه للكرسي، والكرسي بيتباع بـ 620. الشهر ده الخشب غلا، والمصنع أنتج 100 كرسي. الشرائح دي بتمشي ورا الكرسي الواحد من لحظة ما الخشب دخل المخزن لحد ما عرفنا كسبنا فيه ولا خسرنا.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 210" role="img" aria-label="الكرسي بيتكوّن من خشب ودهان وعمالة وتكاليف غير مباشرة">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="140" y="120" width="120" height="70" rx="12"/>
+        <text class="lbl-ar t-mid" x="200" y="148">الكرسي</text>
+        <text class="mono t-mid" x="200" y="172" style="font-size:13px">450</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.5s;transform-origin:78px 60px">
+        <rect class="box-soft" x="20" y="26" width="96" height="34" rx="9"/>
+        <text class="lbl-sm t-mid" x="68" y="43">خشب 200</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.75s;transform-origin:200px 60px">
+        <rect class="box-soft" x="152" y="26" width="96" height="34" rx="9"/>
+        <text class="lbl-sm t-mid" x="200" y="43">دهان 50</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1s;transform-origin:322px 60px">
+        <rect class="box-soft" x="284" y="26" width="96" height="34" rx="9"/>
+        <text class="lbl-sm t-mid" x="332" y="43">عمالة 120</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.25s;transform-origin:200px 88px">
+        <rect class="box-soft" x="152" y="72" width="96" height="30" rx="9"/>
+        <text class="lbl-sm t-mid" x="200" y="87">overhead 80</text>
+      </g>
+      <line class="a" x1="68" y1="60" x2="140" y2="132" stroke="#c6c9cf" stroke-width="1.6" stroke-dasharray="90" stroke-dashoffset="90" style="animation-name:draw;animation-delay:1.5s;--len:90"/>
+      <line class="a" x1="200" y1="60" x2="200" y2="120" stroke="#c6c9cf" stroke-width="1.6" stroke-dasharray="60" stroke-dashoffset="60" style="animation-name:draw;animation-delay:1.6s;--len:60"/>
+      <line class="a" x1="332" y1="60" x2="260" y2="132" stroke="#c6c9cf" stroke-width="1.6" stroke-dasharray="90" stroke-dashoffset="90" style="animation-name:draw;animation-delay:1.7s;--len:90"/>
+      <line class="a" x1="200" y1="102" x2="200" y2="120" stroke="#c6c9cf" stroke-width="1.6" stroke-dasharray="20" stroke-dashoffset="20" style="animation-name:draw;animation-delay:1.8s;--len:20"/>
+    </svg>
+    <figcaption>أربع قطع بتتجمع في رقم واحد. الرقم ده هو الـ standard cost.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>التكلفة مش رقم واحد في مكان واحد. هي أربع حاجات بتتجمع، وكل واحدة بتتسجل في وقت مختلف.</span></div>
+  <div class="take"><span class="dot"></span><span>اللي هتشوفه في التذاكر: «تكلفة الصنف اتغيرت» و«تكلفة البيع غلط» و«المخزون بالسالب».</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 2 · ليه standard ============ -->
+<section class="slide" data-slide="2">
+  <p class="kicker">قبل ما نبدأ · ليه</p>
+  <h2>ليه تكلفة «متفق عليها» مش التكلفة الحقيقية؟</h2>
+  <p class="en">standard cost</p>
+  <p class="lede">لو استنيت لحد ما تعرف التكلفة الحقيقية، مش هتقدر تسعّر ولا تبيع. التكلفة الحقيقية مش بتبان غير آخر الشهر، لما كل الفواتير تيجي. فالنظام بيمشي على رقم متفق عليه من الأول، ولما الحقيقة تبان، الفرق يبقى هو الخبر.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="التكلفة المتفق عليها مقابل الفعلية والفرق">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="26" y="24" width="168" height="76" rx="11"/>
+        <text class="lbl-sm t-mid" x="110" y="46">standard</text>
+        <text class="mono t-mid" x="110" y="72" style="font-size:14px">450</text>
+        <text class="lbl-sm t-mid" x="110" y="90">متفق عليه من الأول</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.6s">
+        <rect x="206" y="24" width="168" height="76" rx="11" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-sm t-mid" x="290" y="46" style="fill:#a85a06">actual</text>
+        <text class="mono t-mid" x="290" y="72" style="font-size:14px;fill:#a85a06">480</text>
+        <text class="lbl-sm t-mid" x="290" y="90" style="fill:#a85a06">اللي اتصرف فعلاً</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.2s;transform-origin:200px 136px">
+        <rect x="120" y="118" width="160" height="36" rx="9" fill="#fff" stroke="#b3261e" stroke-width="2"/>
+        <text class="mono t-mid" x="200" y="136" style="font-size:12.5px;fill:#8f1d17">variance 30 × 100 = 3,000</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.8s">
+        <text class="lbl-sm t-mid" x="200" y="184">الفرق مش غلطة. ده معلومة: إيه اللي اختلف عن الخطة.</text>
+        <text class="lbl-sm t-mid" x="200" y="208">النظام بيسجله في حساب الـ variance، مش على المخزون.</text>
+      </g>
+    </svg>
+    <figcaption>الـ standard بيسعّر، والـ actual بيقيس، والفرق هو اللي بيتحاسب عليه.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>كل صنف ليه standard cost، وليه تاريخ بداية. تغييره مش تعديل رقم: ده إصدار جديد للسعر.</span></div>
+  <div class="take"><span class="dot"></span><span>لو الـ standard غلط بفرق كبير، كل التقارير بتغلط معاه. عشان كده بيتحدد مرة كل فترة، مش كل يوم.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 3 · الاستلام والـ landed cost ============ -->
+<section class="slide" data-slide="3">
+  <p class="kicker">الخطوة 1 · الاستلام</p>
+  <h2>الشحنة وصلت، والتكلفة مش سعر الفاتورة</h2>
+  <p class="en">landed cost</p>
+  <p class="lede">خشب بـ 100,000 جنيه من المورد. بس الشحن 8,000 والجمارك 12,000. لو حطيت الـ 100,000 بس، كل كرسي هتطلع تكلفته أقل من الحقيقة، والربح هيبان أكبر مما هو.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 250" role="img" aria-label="سعر الفاتورة مع الشحن والجمارك بيتحول لتكلفة الوحدة">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="26" y="18" width="348" height="34" rx="9"/>
+        <text class="lbl-ar t-rs" x="360" y="36">سعر الفاتورة</text>
+        <text class="mono t-rs" x="60" y="36">100,000</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.4s">
+        <rect class="box-soft" x="26" y="58" width="348" height="34" rx="9"/>
+        <text class="lbl-ar t-rs" x="360" y="76">شحن</text>
+        <text class="mono t-rs" x="60" y="76">+8,000</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.7s">
+        <rect class="box-soft" x="26" y="98" width="348" height="34" rx="9"/>
+        <text class="lbl-ar t-rs" x="360" y="116">جمارك</text>
+        <text class="mono t-rs" x="60" y="116">+12,000</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.1s;transform-origin:200px 160px">
+        <rect x="26" y="142" width="348" height="36" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="2"/>
+        <text class="lbl-ar t-rs" x="360" y="160" style="fill:#0b5f59">تكلفة الشحنة الحقيقية</text>
+        <text class="mono t-rs" x="60" y="160" style="fill:#0b5f59">120,000</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.7s">
+        <text class="lbl-sm t-mid" x="200" y="204">÷ 600 متر خشب = 200 جنيه للمتر</text>
+        <text class="lbl-sm t-mid" x="200" y="228">وده اللي بيدخل على تكلفة الكرسي، مش الـ 100,000</text>
+      </g>
+    </svg>
+    <figcaption>الشحن والجمارك مش مصاريف عامة. دول جزء من تكلفة البضاعة نفسها.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>ده اسمه <b>landed cost</b>: أي تكلفة اتصرفت عشان البضاعة توصل، بتتوزع على الكمية.</span></div>
+  <div class="take"><span class="dot"></span><span>التوزيع ممكن بالكمية أو بالوزن أو بالقيمة. الاختيار ده إعداد في النظام، وبيغيّر تكلفة كل صنف.</span></div>
+  <div class="take"><span class="dot"></span><span>تذكرة شائعة: «تكلفة الصنف أقل من الحقيقة». أول حاجة: هل الشحنة اتعملها landed cost ولا لأ.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 4 · الصرف للـ WIP ============ -->
+<section class="slide" data-slide="4">
+  <p class="kicker">الخطوة 2 · الصرف</p>
+  <h2>الخشب خرج من المخزن ودخل الإنتاج</h2>
+  <p class="en">issue to WIP</p>
+  <p class="lede">أمر الإنتاج بيطلب خشب. النظام بيعمل حركة صرف: المخزون بيقل، والقيمة بتنتقل لحساب اسمه WIP — work in process. الخشب ده مش مخزون خلاص، بس لسه مش منتج تام.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 240" role="img" aria-label="الصرف من المخزون إلى WIP ثم للتام">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="18" y="60" width="104" height="60" rx="10"/>
+        <text class="lbl-ar t-mid" x="70" y="84">مخزون</text>
+        <text class="lbl-sm t-mid" x="70" y="104">raw</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect x="148" y="60" width="104" height="60" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="200" y="84" style="fill:#a85a06">WIP</text>
+        <text class="lbl-sm t-mid" x="200" y="104" style="fill:#a85a06">تحت التصنيع</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.9s">
+        <rect class="box" x="278" y="60" width="104" height="60" rx="10"/>
+        <text class="lbl-ar t-mid" x="330" y="84">تام</text>
+        <text class="lbl-sm t-mid" x="330" y="104">finished</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.3s">
+        <path d="M122 90 L148 90" stroke="#0f766e" stroke-width="2.4"/>
+        <path d="M252 90 L278 90" stroke="#c6c9cf" stroke-width="2.4" stroke-dasharray="5 4"/>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.7s;transform-origin:200px 145px">
+        <rect x="120" y="132" width="160" height="30" rx="8" fill="#fff" stroke="#a85a06" stroke-width="1.6"/>
+        <text class="mono-s t-mid" x="200" y="147" style="fill:#a85a06">Dr WIP · Cr Inventory</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:2.1s">
+        <text class="lbl-sm t-mid" x="200" y="192">نفس القيمة بتتحرك، مش مصروف جديد</text>
+        <text class="lbl-sm t-mid" x="200" y="216">اللي بيتغير هو المكان اللي الفلوس واقفة فيه</text>
+      </g>
+    </svg>
+    <figcaption>الصرف مش مصروف. ده نقل ملكية من المخزن للإنتاج.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>حساب الـ WIP هو اللي بيجمع كل تكاليف الأمر الإنتاجي لحد ما يخلص.</span></div>
+  <div class="take"><span class="dot"></span><span>لو الصرف اتحسب بسعر غلط (مثلاً متوسط قديم)، تكلفة الأمر كله بتطلع غلط.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 5 · WIP ============ -->
+<section class="slide" data-slide="5">
+  <p class="kicker">الخطوة 3 · التحميل</p>
+  <h2>الـ WIP بياخد العمالة والتكاليف كمان</h2>
+  <p class="en">labor and overhead absorption</p>
+  <p class="lede">الخشب لوحده مش الكرسي. فيه عمال شغالين، وكهربا وإيجار للمصنع. الحاجات دي مش بتتسجل على أمر إنتاج بمجرد ما تحصل، فبتتحمّل عليه بمعدل: مثلاً 120 جنيه عمالة و80 overhead لكل كرسي.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 250" role="img" aria-label="المواد والعمالة والتكاليف غير المباشرة بتتجمع في الـ WIP">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="24" y="24" width="120" height="42" rx="9"/>
+        <text class="lbl-ar t-mid" x="84" y="46">مواد 200</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.4s">
+        <rect class="box-soft" x="24" y="76" width="120" height="42" rx="9"/>
+        <text class="lbl-ar t-mid" x="84" y="98">عمالة 120</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.7s">
+        <rect class="box-soft" x="24" y="128" width="120" height="42" rx="9"/>
+        <text class="lbl-ar t-mid" x="84" y="150">overhead 80</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.1s;transform-origin:290px 96px">
+        <rect x="216" y="58" width="160" height="76" rx="11" fill="#eef6f5" stroke="#0f766e" stroke-width="2"/>
+        <text class="lbl-ar t-mid" x="296" y="82" style="fill:#0b5f59">WIP · أمر إنتاج</text>
+        <text class="mono t-mid" x="296" y="108" style="font-size:14px;fill:#0b5f59">400</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.5s">
+        <path d="M146 45 L216 78" stroke="#c6c9cf" stroke-width="1.8"/>
+        <path d="M146 97 L216 96" stroke="#c6c9cf" stroke-width="1.8"/>
+        <path d="M146 149 L216 116" stroke="#c6c9cf" stroke-width="1.8"/>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:2s">
+        <text class="lbl-sm t-mid" x="200" y="188">400 = مواد + عمالة + overhead للأمر ده</text>
+        <text class="lbl-sm t-mid" x="200" y="212">والدهان 50 بيتضاف لوحده لو صرف على الأمر</text>
+      </g>
+    </svg>
+    <figcaption>الـ WIP شايل كل حاجة اتصرفت على الأمر، مش المواد بس.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>معدل تحميل الـ overhead بيتحدد من التكاليف المتوقعة ÷ ساعات أو وحدات متوقعة. لو التوقع غلط، التحصيل بيطلع غلط.</span></div>
+  <div class="take"><span class="dot"></span><span>لو أمر إنتاج قعد مفتوح شهور، بيبقى فيه WIP واقف. ده فلوس مش بتتحرك، وبيتسأل عنه في المراجعة.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 6 · التام والبيع ============ -->
+<section class="slide" data-slide="6">
+  <p class="kicker">الخطوة 4 · الإقفال</p>
+  <h2>الكرسي خلص، والتكلفة بقت COGS</h2>
+  <p class="en">finished goods and COGS</p>
+  <p class="lede">أمر الإنتاج اتقفل: التكلفة بتنتقل من الـ WIP للمخزون التام. ولما تبيع الكرسي، بتنتقل تاني من التام لحساب تكلفة المبيعات. الفلوس بتتحرك في تلات حسابات، والمصروف بيظهر بس عند البيع.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="من WIP للتام ثم COGS عند البيع">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="24" y="40" width="104" height="56" rx="10"/>
+        <text class="lbl-sm t-mid" x="76" y="62">WIP</text>
+        <text class="mono-s t-mid" x="76" y="82">480 × 100</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect class="box" x="148" y="40" width="104" height="56" rx="10"/>
+        <text class="lbl-sm t-mid" x="200" y="62">تام</text>
+        <text class="mono-s t-mid" x="200" y="82">finished</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.9s">
+        <rect x="272" y="40" width="104" height="56" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="lbl-sm t-mid" x="324" y="62" style="fill:#8f1d17">COGS</text>
+        <text class="mono-s t-mid" x="324" y="82" style="fill:#8f1d17">cost of sales</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.3s">
+        <path d="M128 68 L148 68" stroke="#0f766e" stroke-width="2.4"/>
+        <path d="M252 68 L272 68" stroke="#b3261e" stroke-width="2.4"/>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.7s">
+        <text class="lbl-sm t-mid" x="200" y="132">مصروف؟ لأ. تحويل بين حسابات.</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:2.1s">
+        <rect class="box-soft" x="40" y="158" width="320" height="46" rx="10"/>
+        <text class="lbl-ar t-mid" x="200" y="178">البيع 620 − التكلفة 480 = 140 لكل كرسي</text>
+        <text class="lbl-sm t-mid" x="200" y="196">والمخزون بيقل بـ 480، مش بـ 620</text>
+      </g>
+    </svg>
+    <figcaption>لو التكلفة اتحسبت غلط، الربح بيطلع غلط، والمخزون كمان.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>نفس الفكرة في كل مرحلة: القيمة بتتنقل. الحساب اللي بيتغير هو مكان وقوف الفلوس.</span></div>
+  <div class="take"><span class="dot"></span><span>تذكرة شائعة: «المخزون قيمته غلط بس الكمية صح». يعني الحركة الكمية صح والتكلفة هي اللي غلط.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 7 · Variance ============ -->
+<section class="slide" data-slide="7">
+  <p class="kicker">الـ 30 جنيه · التفصيل</p>
+  <h2>الفرق 30 جنيه: سعر ولا استهلاك؟</h2>
+  <p class="en">price vs usage variance</p>
+  <p class="lede">الفرق كله 30 جنيه للكرسي. بس 30 دي مش معلومة كفاية: لو السبب إن سعر الخشب غلا، ده حاجة برّه إيدك. ولو السبب إننا بنهدر خشب أكتر، دي حاجة جوّه المصنع.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 260" role="img" aria-label="فرق السعر وفرق الاستهلاك">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="24" y="18" width="352" height="34" rx="9"/>
+        <text class="lbl-ar t-rs" x="364" y="36">الـ standard: 2 متر × 100 = 200</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect x="24" y="60" width="352" height="72" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.6"/>
+        <text class="lbl-ar t-rs" x="364" y="80" style="fill:#a85a06">فرق سعر · price variance</text>
+        <text class="mono-s t-mid" x="200" y="102" style="fill:#a85a06">(110 − 100) × 2 = 20 per chair</text>
+        <text class="lbl-sm t-rs" x="364" y="120" style="fill:#a85a06">السعر غلا، والكمية زي ما هي</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1s">
+        <rect x="24" y="140" width="352" height="72" rx="10" fill="#eceefb" stroke="#3b4cca" stroke-width="1.6"/>
+        <text class="lbl-ar t-rs" x="364" y="160" style="fill:#2f3ea8">فرق استهلاك · usage variance</text>
+        <text class="mono-s t-mid" x="200" y="182" style="fill:#2f3ea8">(2.1 − 2.0) × 100 = 10 per chair</text>
+        <text class="lbl-sm t-rs" x="364" y="200" style="fill:#2f3ea8">قطّعنا خشب أكتر من المخطط</text>
+      </g>
+      <text class="a lbl-sm t-mid" x="200" y="238" style="animation-name:fade;animation-delay:1.7s">20 + 10 = 30 · وده اللي شفناه في التكلفة</text>
+    </svg>
+    <figcaption>نفس الفرق، بس سببين مختلفين، ولكل واحد مسؤول مختلف.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>فرق السعر بيتحسب وقت الشراء، وفرق الاستهلاك وقت الصرف للإنتاج. عشان كده بيظهروا في تقارير مختلفة.</span></div>
+  <div class="take"><span class="dot"></span><span>في الشغل: «تكلفة الصنف زادت» مش سؤال واحد. اسأل الأول: سعر ولا استهلاك. الإجابة بتحدد مين يتكلم.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 8 · المخزون بالسالب ============ -->
+<section class="slide" data-slide="8">
+  <p class="kicker">المشكلة الشهيرة</p>
+  <h2>صرفنا 60 وانتجنا 50 بس</h2>
+  <p class="en">negative inventory</p>
+  <p class="lede">رصيد الصنف 50، وأمر الإنتاج طلب 60. النظام سجّل الصرف وخلّى الرصيد −10. ده بيحصل لما البضاعة توصل وتتصرف قبل ما حد يسجّل الاستلام. المشكلة إن التكلفة بتتحسب على رقم مش موجود.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 250" role="img" aria-label="رصيد 50 وصرف 60 فيبقى سالب 10">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="30" y="20" width="340" height="40" rx="9"/>
+        <text class="lbl-ar t-rs" x="356" y="40">الرصيد المسجل</text>
+        <text class="mono t-rs" x="52" y="40">50</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect class="box" x="30" y="68" width="340" height="40" rx="9"/>
+        <text class="lbl-ar t-rs" x="356" y="88">الصرف لأمر الإنتاج</text>
+        <text class="mono t-rs" x="52" y="88">−60</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.9s;transform-origin:200px 132px">
+        <rect x="30" y="116" width="340" height="40" rx="9" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/>
+        <text class="lbl-ar t-rs" x="356" y="136" style="fill:#8f1d17">الرصيد بقى</text>
+        <text class="mono t-rs" x="52" y="136" style="fill:#8f1d17">−10</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.4s">
+        <text class="lbl-sm t-mid" x="200" y="184">النظام حسب التكلفة على آخر سعر معروف</text>
+        <text class="lbl-sm t-mid" x="200" y="208">ولما الاستلام يتسجل، التكلفة ممكن تتعدّل وممكن لأ</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.9s">
+        <text class="mono-s t-mid" x="200" y="234">depends on costing method and backdating</text>
+      </g>
+    </svg>
+    <figcaption>الكمية السالبة بتكسر أي حساب تكلفة، لأن مفيش رصيد تحسب عليه.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>سببها في الغالب شغل مش نظام: استلام متأخر التسجيل، أو تحويل مخزن مش مسجل، أو جرد مش مطابق.</span></div>
+  <div class="take"><span class="dot"></span><span>في الأنظمة: فيه إعداد يمنع الصرف لو الرصيد مش كافي. منعه بيوقف الشغل، وتركه بيلوّث التكلفة. القرار ده سياسة، مش تقني.</span></div>
+  <div class="take"><span class="dot"></span><span>لما تلاقي سالب، دوّر على المستند اللي جاي بعد الحركة: استلام بتاريخ قديم أو تحويل مش مرحّل.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 9 · التذكرة ============ -->
+<section class="slide" data-slide="9">
+  <p class="kicker">التذكرة</p>
+  <h2>«تكلفة الصنف اتغيرت لوحدها»</h2>
+  <p class="en">the costing ticket</p>
+  <p class="lede">الصنف كان بـ 450، وبقى بـ 480 من غير ما حد يعمل حاجة. ده مش تغيير في الـ standard: ده تغيير في التكلفة الفعلية اللي النظام بيستخدمها في التقييم. والسؤال اللي بيفتح الباب: مين حرّك التكلفة، وإمتى.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 260" role="img" aria-label="أسباب تغير تكلفة الصنف">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="26" y="16" width="348" height="46" rx="10"/>
+        <text class="mono-s t-mid" x="358" y="39">1</text>
+        <text class="lbl-ar t-rs" x="338" y="33">استلام بتاريخ قديم (backdated receipt)</text>
+        <text class="lbl-sm t-rs" x="338" y="50">غيّر متوسط التكلفة لفترة سابقة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.45s">
+        <rect class="box-soft" x="26" y="68" width="348" height="46" rx="10"/>
+        <text class="mono-s t-mid" x="358" y="91">2</text>
+        <text class="lbl-ar t-rs" x="338" y="85">landed cost اتضاف بعد الترحيل</text>
+        <text class="lbl-sm t-rs" x="338" y="102">الشحن والجمارك دخلوا متأخرين</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.8s">
+        <rect class="box-soft" x="26" y="120" width="348" height="46" rx="10"/>
+        <text class="mono-s t-mid" x="358" y="143">3</text>
+        <text class="lbl-ar t-rs" x="338" y="137">إعادة حساب التكلفة (cost roll-up)</text>
+        <text class="lbl-sm t-rs" x="338" y="154">شغّلتها حد بعد تغيير مكونات الصنف</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.15s">
+        <rect x="26" y="172" width="348" height="46" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="1.6"/>
+        <text class="mono-s t-mid" x="358" y="195" style="fill:#8f1d17">4</text>
+        <text class="lbl-ar t-rs" x="338" y="189" style="fill:#8f1d17">مخزون سالب اتصلّح</text>
+        <text class="lbl-sm t-rs" x="338" y="206" style="fill:#8f1d17">التسوية غيّرت متوسط التكلفة</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.7s">
+        <text class="lbl-sm t-mid" x="200" y="244">كل الأربعة ليهم أثر في الـ audit trail باسم وميعاد</text>
+      </g>
+    </svg>
+    <figcaption>التكلفة مش بتتغير لوحدها. فيه حركة ورا كل تغيير.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>ابدأ من تقرير حركات الصنف (item ledger): كل حركة لها تاريخ ومصدر وتكلفة. التغيير بيبان كسطر.</span></div>
+  <div class="take"><span class="dot"></span><span>لو التغيير رجع تاني بعد كل استلام، المشكلة إعداد (طريقة التكلفة أو الـ backdating مسموح)، مش حادثة.</span></div>
+  <div class="take"><span class="dot"></span><span>وقبل أي تصحيح: اسأل المحاسب هل التكلفة القديمة هي اللي غلط ولا الجديدة. التصحيح بيغيّر أرباح شهور فاتت.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<style>
+.quiz .q{border-top:1px solid var(--line);padding:16px 0 4px}
+.quiz .q:first-of-type{border-top:0;padding-top:4px}
+.q-text{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;font-weight:700;margin:0 0 10px;line-height:1.5}
+.q-num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;margin-top:2px}
+.opts{display:grid;gap:8px}
+.opt{text-align:right;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--soft)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#0f766e;background:#e6f2f0;color:#0b5f59;font-weight:700}
+.opt.wrong{border-color:#b3261e;background:#fbeae8;color:#8f1d17}
+.why{font-size:13.5px;margin:9px 0 0;padding:9px 11px;border-radius:10px;background:var(--soft);color:#3a4048;line-height:1.6}
+.why.ok{background:#e6f2f0;color:#0b5f59}
+.why.no{background:#fbeae8;color:#8f1d17}
+.score{font-size:14px;color:#3a4048;margin:18px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-weight:700}
+</style>
+
+<!-- ============ 10 · اختبر نفسك ============ -->
+<section class="slide" data-slide="10">
+  <p class="kicker">اختبر نفسك</p>
+  <h2>8 أسئلة على اللي شفته</h2>
+  <p class="en">self-check</p>
+  <p class="lede">كل سؤال ليه إجابة واحدة صح. أول ما تختار، هتعرف صح ولا غلط وليه.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-answer="1" data-why="الـ standard رقم متفق عليه للتسعير والقياس. الحقيقة بتظهر في الـ actual، والفرق بينهم هو الـ variance.">
+      <p class="q-text"><span class="q-num">1</span><span>الـ standard cost هو إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">التكلفة الفعلية بعد كل الفواتير</button>
+        <button class="opt" type="button">رقم متفق عليه مقدماً، بيُستخدم للتقييم والقياس</button>
+        <button class="opt" type="button">سعر البيع</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="الشحن والجمارك جزء من تكلفة الوصول، فبتتوزع على الكمية وتدخل تكلفة الصنف. مش مصروف عام.">
+      <p class="q-text"><span class="q-num">2</span><span>شحنة بـ 100,000 وشحن 8,000 وجمارك 12,000. تكلفة البضاعة كام؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">100,000</button>
+        <button class="opt" type="button">108,000</button>
+        <button class="opt" type="button">120,000</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="الصرف نقل قيمة من المخزون للـ WIP. المصروف الحقيقي بيظهر في COGS وقت البيع.">
+      <p class="q-text"><span class="q-num">3</span><span>صرف مواد لأمر إنتاج بيعمل إيه في الحسابات؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">ينقل القيمة من المخزون للـ WIP</button>
+        <button class="opt" type="button">يسجل مصروف على الشهر</button>
+        <button class="opt" type="button">يزوّد إجمالي الأصول</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الـ WIP بيجمع المواد والعمالة والـ overhead. المواد لوحدها مش تكلفة المنتج.">
+      <p class="q-text"><span class="q-num">4</span><span>إيه اللي بيتجمع في الـ WIP؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">المواد بس</button>
+        <button class="opt" type="button">المواد والعمالة والـ overhead</button>
+        <button class="opt" type="button">سعر البيع ناقص الربح</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="فرق السعر سببه تغيّر سعر الشراء. فرق الاستهلاك سببه كمية أكبر اتصرفت. الاتنين بيتحسبوا بمعادلة مختلفة.">
+      <p class="q-text"><span class="q-num">5</span><span>سعر الخشب غلا من 100 لـ 110 واستخدمنا نفس الكمية. ده إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">usage variance</button>
+        <button class="opt" type="button">overhead variance</button>
+        <button class="opt" type="button">price variance</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="الكمية السالبة معناها إن الحركة اتسجلت قبل الاستلام. التكلفة بتتحسب على رقم مش موجود، فلازم تلاقي المستند المتأخر.">
+      <p class="q-text"><span class="q-num">6</span><span>رصيد الصنف بقى سالب. المشكلة الحقيقية إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">حركة اتسجلت قبل الاستلام، فالتكلفة بقت على رقم مش موجود</button>
+        <button class="opt" type="button">الشاشة بتعرض غلط</button>
+        <button class="opt" type="button">الكمية صح والتكلفة صح</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="item ledger بيوريك كل حركة بتاريخها ومصدرها وتكلفتها، ومنه تعرف إيه اللي غيّر التكلفة.">
+      <p class="q-text"><span class="q-num">7</span><span>«تكلفة الصنف اتغيرت لوحدها». تبدأ منين؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">من صلاحيات المستخدمين</button>
+        <button class="opt" type="button">من تقرير حركات الصنف (item ledger)</button>
+        <button class="opt" type="button">من نسخة الداتابيز</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="تصحيح تكلفة قديمة بيغيّر أرباح شهور مقفولة، فالقرار للمحاسب مش للـ support.">
+      <p class="q-text"><span class="q-num">8</span><span>قبل ما تصحح تكلفة فترة قديمة، مين بيقرر؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">إنت، لأنك اللي شايف المشكلة</button>
+        <button class="opt" type="button">المطور</button>
+        <button class="opt" type="button">المحاسب المسؤول، لأن التصحيح بيغيّر أرقام شهور مقفولة</button>
+      </div>
+    </div>
+
+    <p class="score" id="score" role="status">جاوبت 0 من 8، وصح 0.</p>
+    <button class="replay" type="button" id="reset">↻ جرّب من الأول</button>
+  </div>
+  <div class="take"><span class="dot"></span><span>الحلقة الجاية: Integration — من الـ API لحد ZATCA، وإزاي تتبع sync فاشل.</span></div>
+</section>
+  </main>
+  <nav class="nav">
+    <button class="btn" type="button" id="prev">اللي قبله</button>
+    <button class="btn primary" type="button" id="next">اللي بعده</button>
+  </nav>
+</div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var count = document.getElementById('count');
+  var bar = document.getElementById('bar');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('active', k === i);
+      s.classList.remove('go');
+    });
+    var s = slides[i];
+    void s.offsetWidth;
+    s.classList.add('go');
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    window.scrollTo(0, 0);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function replay(){
+    var s = slides[i];
+    s.classList.remove('go');
+    void s.offsetWidth;
+    s.classList.add('go');
+  }
+
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  [].slice.call(document.querySelectorAll('[data-replay]')).forEach(function(b){
+    b.addEventListener('click', replay);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') { show(i + 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') { show(i - 1); }
+    else if (e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'r' || e.key === 'R') { replay(); }
+  });
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 55) { show(dx < 0 ? i + 1 : i - 1); }
+  }, {passive: true});
+
+  var answered = 0, correct = 0;
+  var score = document.getElementById('score');
+  [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+    var ans = parseInt(q.getAttribute('data-answer'), 10);
+    var why = q.getAttribute('data-why');
+    var opts = [].slice.call(q.querySelectorAll('.opt'));
+    var done = false;
+    opts.forEach(function(btn, k){
+      btn.addEventListener('click', function(){
+        if (done) return;
+        done = true;
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if (j === ans) o.classList.add('right');
+          if (j === k && k !== ans) o.classList.add('wrong');
+        });
+        var note = document.createElement('p');
+        note.className = 'why ' + (k === ans ? 'ok' : 'no');
+        note.textContent = (k === ans ? 'صح. ' : 'مش صح. ') + why;
+        q.appendChild(note);
+        answered++;
+        if (k === ans) correct++;
+        score.textContent = 'جاوبت ' + answered + ' من ' + document.querySelectorAll('.q').length + '، وصح ' + correct + '.';
+      });
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    answered = 0; correct = 0;
+    score.textContent = 'جاوبت 0 من ' + document.querySelectorAll('.q').length + '، وصح 0.';
+    [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(o){
+        o.disabled = false; o.classList.remove('right', 'wrong');
+      });
+      var w = q.querySelector('.why');
+      if (w) w.parentNode.removeChild(w);
+      q.setAttribute('data-done', '');
+    });
+    replay();
+  });
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isFinite(start) && start > 0 ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
