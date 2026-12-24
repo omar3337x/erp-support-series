@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الدرج اللي فيه 200 جنيه زيادة · Retail &amp; POS</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0; --teal-line:#9dcfc8;
+  --indigo:#3b4cca; --indigo-soft:#eceefb;
+  --amber:#a85a06; --amber-soft:#fbf0e0; --amber-line:#e6cba0;
+  --red:#b3261e; --red-soft:#fbeae8;
+  --blue:#1d4ed8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#e9e7e2; color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:9px 16px 7px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+.count{font-size:12.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.track{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar{height:100%;width:10%;background:var(--teal);border-radius:2px;transition:width .35s ease}
+main{flex:1;padding:16px 16px 132px}
+.slide{display:none}
+.slide.active{display:block}
+.kicker{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin:0 0 2px}
+.kicker.n{color:var(--muted);font-weight:600;letter-spacing:0}
+h2{font-size:23px;line-height:1.4;margin:2px 0 2px;font-weight:800;letter-spacing:-.2px}
+.en{display:inline-block;direction:ltr;font-size:12.5px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+.lede{font-size:15.5px;margin:0 0 12px;color:#31363d}
+figure{margin:0 0 10px}
+svg{width:100%;height:auto;display:block;overflow:visible;max-width:540px;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+.take{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:12px 0 0}
+.take b{font-weight:700}
+.dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-top:9px}
+.add{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);vertical-align:middle;margin-inline-start:5px;font-weight:700;letter-spacing:.02em}
+details.gloss{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+details.gloss summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;list-style:none}
+details.gloss summary::-webkit-details-marker{display:none}
+details.gloss summary::before{content:"＋ ";font-weight:700}
+details.gloss[open] summary::before{content:"− "}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px;direction:ltr;text-align:right}
+details.gloss dd{margin:1px 0 0;color:#3a4048}
+.replay{margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.replay:active{background:var(--soft)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);z-index:30}
+.btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.3;cursor:default}
+/* ---------- animation engine ---------- */
+.slide .a{animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.3,1);animation-fill-mode:both;animation-play-state:paused;transform-box:view-box}
+.slide.go .a{animation-play-state:running}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,60)}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .slide .a{animation-duration:.001s!important;animation-delay:0s!important}
+}
+/* ---------- svg primitives ---------- */
+.box{fill:#fff;stroke:#c9ccd2;stroke-width:1.6}
+.box-soft{fill:var(--soft);stroke:#d5d7db;stroke-width:1.4}
+.chip{fill:#fff;stroke:var(--teal);stroke-width:1.6}
+.link{stroke:#c6c9cf;stroke-width:2;fill:none}
+.link-teal{stroke:var(--teal-line);stroke-width:2;fill:none}
+.link-dash{stroke:#c6c9cf;stroke-width:2;fill:none;stroke-dasharray:5 5}
+.t-mid{text-anchor:middle;dominant-baseline:middle}
+.t-end{text-anchor:end;dominant-baseline:middle}
+.t-rs{text-anchor:start;dominant-baseline:middle}
+.lbl{font-size:15px;font-weight:700;fill:var(--ink)}
+.lbl-sm{font-size:12px;fill:var(--muted)}
+.lbl-ar{font-size:13px;fill:var(--ink);font-weight:600}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:var(--ink);direction:ltr}
+.mono-s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted);direction:ltr}
+.tag{font-size:11.5px;font-weight:700;fill:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">ERP support · الحلقة 10</span>
+      <span class="count" id="count">1 / 12</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+  </header>
+  <main id="main"><style>
+.cmp{display:grid;gap:10px;margin:12px 0 0}
+.cmp.two{grid-template-columns:1fr 1fr}
+@media (max-width:540px){.cmp.two{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}
+.card h4{margin:0 0 6px;font-size:14.5px;line-height:1.4}
+.card p{margin:0;font-size:13.5px;color:#3a4048;line-height:1.6}
+.card ul{margin:7px 0 0;padding-inline-start:17px;font-size:13.5px;color:#3a4048;line-height:1.65}
+.card li{margin:2px 0}
+.card .k{display:block;direction:ltr;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--muted);margin:0 0 4px;letter-spacing:.02em}
+.card.teal{border-color:var(--teal-line);background:var(--teal-soft)}
+.card.red{border-color:#e6b3ad;background:var(--red-soft)}
+.card.amber{border-color:var(--amber-line);background:var(--amber-soft)}
+.quiz .q{border-top:1px solid var(--line);padding:16px 0 4px}
+.quiz .q:first-of-type{border-top:0;padding-top:4px}
+.q-text{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;font-weight:700;margin:0 0 10px;line-height:1.5}
+.q-num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;margin-top:2px}
+.opts{display:grid;gap:8px}
+.opt{text-align:right;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--soft)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#0f766e;background:#e6f2f0;color:#0b5f59;font-weight:700}
+.opt.wrong{border-color:#b3261e;background:#fbeae8;color:#8f1d17}
+.why{font-size:13.5px;margin:9px 0 0;padding:9px 11px;border-radius:10px;background:var(--soft);color:#3a4048;line-height:1.6}
+.why.ok{background:#e6f2f0;color:#0b5f59}
+.why.no{background:#fbeae8;color:#8f1d17}
+.score{font-size:14px;color:#3a4048;margin:18px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-weight:700}
+</style>
+<!-- ============ 1 · العنوان ============ -->
+<section class="slide" data-slide="1">
+  <p class="kicker n">الحلقة 10 · Retail و POS</p>
+  <h2>الدرج اللي فيه 200 جنيه زيادة</h2>
+  <p class="en">POS · shifts · reconciliation</p>
+  <p class="lede">وردية كاشير قفلت، والكاش في الدرج 200 جنيه زيادة عن المتوقع. الكاشير قال إنه مش فاهم، والمدير قال «سهّلها». المشكلة إن النظام مكانش عنده فكرة إن الوردية دي مختلفة، لأنه كان بيسجّل البيع بس ومش بيسجّل الدرج. الحلقة دي عن الجزء اللي بيلمس الفلوس كل دقيقة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 158" role="img" aria-label="وردية فيها فرق كاش">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c6c9cf"/></marker></defs>
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="22" width="108" height="56" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="70" y="40">متوقع</text><text class="mono-s t-mid" x="70" y="60">expected</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="146" y="22" width="108" height="56" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="200" y="40">فعلي</text><text class="mono-s t-mid" x="200" y="60">counted</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="276" y="22" width="108" height="56" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/><text class="lbl-ar t-mid" x="330" y="40">فرق</text><text class="mono-s t-mid" x="330" y="60">+200 EGP</text>
+      </g>
+      <path class="link a" d="M126 50 L142 50" style="animation-name:draw;animation-delay:.3s" marker-end="url(#ah)"/>
+      <path class="link a" d="M256 50 L272 50" style="animation-name:draw;animation-delay:.55s" marker-end="url(#ah)"/>
+      <text class="lbl-sm t-mid" x="200" y="108" style="fill:#6c7480">الفرق اسمه variance، وليه سبب في أغلب الحالات</text>
+      <text class="lbl-sm t-mid" x="200" y="132" style="fill:#6c7480">المشكلة إن محدش بيشوفه غير آخر اليوم</text>
+    </svg>
+    <figcaption>في الـ POS الفلوس بتتحرك أسرع من أي موديول تاني، والمشكلة بتظهر في الدرج مش في التقرير.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>الخلاصة:</b> الـ POS مش «فاتورة على شاشة». الـ POS وردية، ودرج، ومرتجعات، وإنترنت بيقطع — والنظام لازم يعرف الأربعة دول.</span></div>
+</section>
+<!-- ============ 2 · مختلف ليه ============ -->
+<section class="slide" data-slide="2">
+  <p class="kicker">قبل أي حاجة</p>
+  <h2>أربع حاجات بتخلّي الـ POS مختلف عن أي شاشة تانية</h2>
+  <p class="en">what makes POS different</p>
+  <p class="lede">لو دعمت الـ POS بنفس عقلية شاشة المشتريات، هتقع. الأربعة دول مش رفاهية، دول شروط تشغيل.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">speed</span>
+      <h4>الوقت</h4>
+      <p>العميل واقف. أي تأخير ثانية يعني طابور. مفيش «استنى السيستم يفتح».</p>
+    </div>
+    <div class="card">
+      <span class="k">offline</span>
+      <h4>الإنترنت</h4>
+      <p>الفرع ممكن يقطع نت ويبيع عادي. النظام لازم يكمّل ويترحّل بعدين.</p>
+    </div>
+    <div class="card">
+      <span class="k">cash</span>
+      <h4>الفلوس</h4>
+      <p>كاش في درج، ومحتاج عدّ ومطابقة في آخر الوردية. مش مجرد رقم في حساب.</p>
+    </div>
+    <div class="card">
+      <span class="k">shift</span>
+      <h4>الوردية</h4>
+      <p>كل حاجة بتتسجل في وردية، والوردية هي الوحدة اللي بتتقفل وبتتراجع.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>النتيجة:</b> الـ POS بيسأل «مين فاتح الوردية، وإمتى قفلت، وإيه اللي حصل في النص» قبل أي سؤال عن التقارير.</span></div>
+</section>
+<!-- ============ 3 · دورة الوردية ============ -->
+<section class="slide" data-slide="3">
+  <p class="kicker">الوحدة الأساسية</p>
+  <h2>كل حاجة في الوردية</h2>
+  <p class="en">shift lifecycle</p>
+  <p class="lede">الوردية هي اللي بتخلّي الأرقام قابلة للمراجعة. من غيرها، كل مبيعات الشهر مخلوطة في رقم واحد ومحدش مسؤول.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 246" role="img" aria-label="دورة الوردية من الفتح للإقفال">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="21" y="12" width="110" height="46" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="76" y="30">فتح وردية</text><text class="mono-s t-mid" x="76" y="46">open · float</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.30s">
+<rect x="145" y="12" width="110" height="46" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="200" y="30">بيع ومرتجع</text><text class="mono-s t-mid" x="200" y="46">sales</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.50s">
+<rect x="269" y="12" width="110" height="46" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="324" y="30">عدّ الدرج</text><text class="mono-s t-mid" x="324" y="46">count</text>
+      </g>
+      <path class="link a" d="M133 35 L143 35" style="animation-name:draw;animation-delay:.25s" marker-end="url(#ah)"/>
+      <path class="link a" d="M257 35 L267 35" style="animation-name:draw;animation-delay:.45s" marker-end="url(#ah)"/>
+      <g class="a" style="animation-name:rise;animation-delay:0.70s">
+<rect x="145" y="92" width="110" height="46" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="200" y="110">مطابقة</text><text class="mono-s t-mid" x="200" y="126">reconcile</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.90s">
+<rect x="21" y="92" width="110" height="46" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-ar t-mid" x="76" y="110">إقفال</text><text class="mono-s t-mid" x="76" y="126">close · Z</text>
+      </g>
+      <path class="link a" d="M324 58 C324 82 200 74 200 90" style="animation-name:draw;animation-delay:.8s" marker-end="url(#ah)"/>
+      <path class="link a" d="M143 115 L133 115" style="animation-name:draw;animation-delay:1s" marker-end="url(#ah)"/>
+      <text class="lbl-sm t-rs" x="374" y="170">الفرق بين المتوقع والفعلي اسمه variance</text>
+      <text class="lbl-sm t-rs" x="374" y="192" style="fill:#3a4048">ولو الوردية اتقفلت بالفرق، لازم حد يعتمده</text>
+      <text class="lbl-sm t-rs" x="374" y="214" style="fill:#3a4048">مش يتسجّل ويتنسى</text>
+    </svg>
+    <figcaption>الوردية اللي بتتقفل من غير عدّ درج، بتبقى رقم مش إثبات.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>أول سؤال في أي مشكلة POS:</b> إيه رقم الوردية؟ من غير الرقم، إنت بتدور في مبيعات الشهر كله.</span></div>
+</section>
+<!-- ============ 4 · الأصناف ============ -->
+<section class="slide" data-slide="4">
+  <p class="kicker">الأصناف</p>
+  <h2>الصنف في الـ POS مش سطر في جدول</h2>
+  <p class="en">items · barcodes · variants</p>
+  <p class="lede">اللي بيتباع على الكاشير غالباً مش الصنف اللي في المخازن. فيه باركود، ومقاس، ووحدة قياس، وسعر بيختلف بالفرع.</p>
+
+  <div class="cmp">
+    <div class="card">
+      <span class="k">barcode</span>
+      <h4>باركود</h4>
+      <p>باركود واحد لصنف واحد، وممكن باركود إضافي للعرض أو للعبوة. لو اتكرر بين صنفين، الكاشير بيبيع الغلط.</p>
+    </div>
+    <div class="card">
+      <span class="k">variant</span>
+      <h4>مقاس ولون</h4>
+      <p>الصنف الأب واحد، والـ variant هو اللي بيتحرك مخزون. تقرير على الأب من غير variants بيبقى مضلّل.</p>
+    </div>
+    <div class="card">
+      <span class="k">uom</span>
+      <h4>وحدة القياس</h4>
+      <p>بيتباع بالقطعة وبيتخزن بالكرتونة. التحويل لو مش مضبوط، المخزون بيتحرك أرقام مش منطقية.</p>
+    </div>
+    <div class="card">
+      <span class="k">price list</span>
+      <h4>سعر الفرع</h4>
+      <p>نفس الصنف بسعر مختلف في فرع تاني. السعر بيتحدد قبل الكاشير، مش وقت البيع.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>علامة مشكلة:</b> نفس الباركود على أكتر من صنف، أو صنف مالوش باركود خالص. الاتنين بيتحلّوا في البيانات، مش في الكاشير.</span></div>
+</section>
+<!-- ============ 5 · الدفع ============ -->
+<section class="slide" data-slide="5">
+  <p class="kicker">الدفع</p>
+  <h2>طرق الدفع مش كلها بتوصل للدرج</h2>
+  <p class="en">tender types</p>
+  <p class="lede">الكاشير بياخد كاش وكارت ومحفظة وأحياناً آجل. الدرج بيتحرك بالكاش بس. لو النظام مش بيفرّق، العدّ بيطلع غلط كل مرة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 210" role="img" aria-label="طرق الدفع وأثرها على الدرج">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="10" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="30">كاش</text><text class="lbl-sm t-end" x="26" y="30">cash · بيتحرك في الدرج</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.30s">
+<rect x="16" y="56" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="76">كارت</text><text class="lbl-sm t-end" x="26" y="76">card · بيتسجل في الوردية، مش في الدرج</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.50s">
+<rect x="16" y="102" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="122">محفظة</text><text class="lbl-sm t-end" x="26" y="122">wallet · زي الكارت، بس التسوية بعدين</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.70s">
+<rect x="16" y="148" width="368" height="40" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/><text class="lbl-ar t-rs" x="374" y="168">آجل</text><text class="lbl-sm t-end" x="26" y="168">credit · فلوس مش موجودة، ومحتاج حد يوافق</text>
+      </g>
+    </svg>
+    <figcaption>كل طريقة دفع ليها طريقة تسوية مختلفة، وخلطهم في رقم واحد هو سبب أغلب فروق الدرج.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>القاعدة:</b> الدرج بيتطابق على الكاش بس. الكارت بيتطابق على تقرير البنك. الاتنين بيتقفلوا، بس كل واحد بورقة مختلفة.</span></div>
+</section>
+<!-- ============ 6 · أوفلاين ============ -->
+<section class="slide" data-slide="6">
+  <p class="kicker">النت</p>
+  <h2>لما النت يقطع، إيه اللي بيكمّل وإيه اللي بيوقف</h2>
+  <p class="en">offline mode</p>
+  <p class="lede">الفرع مش هيقف عشان الراوتر. الـ POS لازم يبيع أوفلاين، وده معناه إن فيه حاجات لازم تبقى على الجهاز نفسه، وحاجات تانية بتستنى.</p>
+
+  <div class="cmp two">
+    <div class="card teal">
+      <span class="k">works offline</span>
+      <h4>بيكمّل</h4>
+      <ul>
+        <li>بيع صنف باركوده على الجهاز</li>
+        <li>سعر من قائمة نزّلت قبل كده</li>
+        <li>كاش ودفع عادي</li>
+        <li>طباعة إيصال</li>
+      </ul>
+    </div>
+    <div class="card red">
+      <span class="k">needs network</span>
+      <h4>بيوقف</h4>
+      <ul>
+        <li>التحقق من رصيد عميل أو كارت</li>
+        <li>سعر متغيّر أو عرض لحظي</li>
+        <li>الفاتورة الضريبية لو محتاجة السيرفر</li>
+        <li>مرتجع على فاتورة من فرع تاني</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>أهم نقطة عند الرجوع:</b> التراسل بعد الأوفلاين لازم يبقى idempotent — لو نفس الفاتورة اتبعتت مرتين، تتحسب مرة. من غير كده كل قطعة نت هي فاتورة مكررة.</span></div>
+</section>
+<!-- ============ 7 · المرتجعات ============ -->
+<section class="slide" data-slide="7">
+  <p class="kicker">المرتجع</p>
+  <h2>المرتجع مش فاتورة بالسالب</h2>
+  <p class="en">returns &amp; voids</p>
+  <p class="lede">فيه تلات حاجات مختلفة كلهم بيشبهوا بعض على الشاشة، وكل واحد بيأثر على حاجة تانية: الوردية، المخزون، والفلوس.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 236" role="img" aria-label="أنواع إلغاء ومرتجع">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="10" width="368" height="52" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="30">void قبل الدفع</text><text class="lbl-sm t-rs" x="374" y="50">السطر اتشال قبل ما الفاتورة تتقفل · مفيش فلوس اتحركت</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.30s">
+<rect x="16" y="70" width="368" height="52" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="90">refund بعد الدفع</text><text class="lbl-sm t-rs" x="374" y="110">فلوس رجعت للعميل · بتحتاج موافقة غالباً</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.50s">
+<rect x="16" y="130" width="368" height="52" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="150">exchange</text><text class="lbl-sm t-rs" x="374" y="170">مرتجع وبيع في نفس الحركة · المخزون بيتحرك الاتجاهين</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.70s">
+<rect x="16" y="190" width="368" height="36" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/><text class="lbl-sm t-rs" x="374" y="208">التلاتة بيسيبوا أثر في الوردية، ومش كلهم بيحركوا الدرج</text>
+      </g>
+    </svg>
+    <figcaption>«اعمله مرتجع» جملة ناقصة. اسأل: قبل الدفع ولا بعده، وفلوس ولا استبدال.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>المرتجع اللي بيتعمل على فاتورة مش موجودة على الجهاز</b> هو أكتر حالة بتعلّم على مشاكل الـ offline والتراسل، وبيبان كأنه عيب في الصلاحيات.</span></div>
+</section>
+<!-- ============ 8 · المخزون ============ -->
+<section class="slide" data-slide="8">
+  <p class="kicker">المخزون</p>
+  <h2>البيع بيكسر المخزون إمتى؟</h2>
+  <p class="en">stock movement timing</p>
+  <p class="lede">سؤال بيتسأل في كل مشروع POS، والإجابة بتحدد كل التقارير اللي بعديه. مش فيه إجابة صح واحدة، بس فيه إجابة لازم تكون مكتوبة.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">at sale</span>
+      <h4>لحظة البيع</h4>
+      <p>المخزون بيقل مع الفاتورة. الميزة إن الأرقام لحظية، والعيب إن الفاتورة اللي لسه ما اترحلتش بتحجز مخزون.</p>
+    </div>
+    <div class="card">
+      <span class="k">at posting</span>
+      <h4>لحظة الترحيل</h4>
+      <p>المخزون بيقل لما الفاتورة تترحّل للحسابات. الميزة إن الحسابات مظبوطة، والعيب إن الرقم متأخر عن الواقع.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>اللي بيكشف الاختيار الغلط:</b> صنف رصيده 1 واتبيع مرتين في نفس اليوم من فرعين. لو النظام سمح، يبقى مفيش رقابة على المخزون في الـ POS.</span></div>
+</section>
+<!-- ============ 9 · المطابقة ============ -->
+<section class="slide" data-slide="9">
+  <p class="kicker">المطابقة</p>
+  <h2>الفرق في الدرج بيتفسّر، مش بيتسجّل</h2>
+  <p class="en">cash reconciliation</p>
+  <p class="lede">فرق 200 جنيه زيادة أو ناقص، الحل مش «يتسجل ويتنسى». فيه أسباب متكررة، وأغلبها مش سرقة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 226" role="img" aria-label="أسباب فرق الدرج">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="10" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="30">فتح وردية برصيد افتتاحي غلط</text><text class="mono-s t-rs" x="26" y="30">float</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.30s">
+<rect x="16" y="56" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="76">مرتجع كاش اتسجل من غير ما الفلوس تخرج</text><text class="mono-s t-rs" x="26" y="76">refund</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.50s">
+<rect x="16" y="102" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="122">دفع كارت اتسجل كاش أو العكس</text><text class="mono-s t-rs" x="26" y="122">tender</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.70s">
+<rect x="16" y="148" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="168">فاتورة أوفلاين اترحّلت في وردية تانية</text><text class="mono-s t-rs" x="26" y="168">offline</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.90s">
+<rect x="16" y="194" width="368" height="28" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-sm t-rs" x="374" y="208">كل سبب منهم ليه تقرير بيثبته أو ينفيه</text>
+      </g>
+    </svg>
+    <figcaption>قبل ما تسأل عن الأمانة، اسأل عن الأربعة دول. أغلب الفروق بتتفسّر بيهم.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>في الدعم:</b> أول ما حد يقول «الدرج فيه فرق»، اطلب: رقم الوردية، تقرير الوردية، وتقرير المرتجعات. التلاتة بيفسّروا 80% من الحالات.</span></div>
+</section>
+<!-- ============ 10 · التقارير ============ -->
+<section class="slide" data-slide="10">
+  <p class="kicker">التقارير</p>
+  <h2>X و Z مش حرفين عشوائيين</h2>
+  <p class="en">X report vs Z report</p>
+  <p class="lede">الاتنين تقارير وردية، والفرق إن واحد بيقرأ وواحد بيقفل. الخلط بينهم بيخلّي الأرقام تتكرر أو تضيع.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">X report</span>
+      <h4>قراءة في النص</h4>
+      <ul>
+        <li>بيتطبع في أي وقت</li>
+        <li>مش بيقفل الوردية</li>
+        <li>بيتطبع كذا مرة عادي</li>
+        <li>للاطمئنان، مش للتسليم</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <span class="k">Z report</span>
+      <h4>إقفال الوردية</h4>
+      <ul>
+        <li>بيتقفل الوردية فعلياً</li>
+        <li>بيتطبع مرة واحدة</li>
+        <li>أرقامه هي اللي بتترحّل</li>
+        <li>هو ورقة التسليم والمراجعة</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>لو الـ Z اتطبع مرتين</b> لوردية واحدة، بيبقى فيه رقم مكرر في الحسابات. ده من أشهر أسباب اختلاف تقرير المبيعات عن دفتر الكاشير.</span></div>
+</section>
+<!-- ============ 11 · الدعم ============ -->
+<section class="slide" data-slide="11">
+  <p class="kicker">في الشغل</p>
+  <h2>أول خمس أسئلة في أي تذكرة POS</h2>
+  <p class="en">support triage</p>
+  <p class="lede">تذكرة POS من غير الأرقام دي بتبقى «الكاشير بيقول فيه مشكلة». بالأرقام دي، بتبقى مشكلة محددة ليها إجابة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 232" role="img" aria-label="خمس أسئلة لتذكرة بيع">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="8" width="368" height="36" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="26">1 · إيه رقم الوردية؟</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.22s">
+<rect x="16" y="50" width="368" height="36" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="68">2 · إيه الفرع والجهاز؟</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.34s">
+<rect x="16" y="92" width="368" height="36" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="110">3 · الفاتورة اتقالت امتى وبكام؟</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.46s">
+<rect x="16" y="134" width="368" height="36" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="152">4 · كان فيه نت ولا أوفلاين؟</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.58s">
+<rect x="16" y="176" width="368" height="36" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="194">5 · إيه اللي حصل بالظبط، بالترتيب؟</text>
+      </g>
+    </svg>
+    <figcaption>الأربعة الأولانيين بيحددوا مكان المشكلة، والخامس بيقول إيه اللي اتكسر.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>ليه ده مهم:</b> أغلب تذاكر الـ POS بتتحل أو بتتصعّد في نص ساعة لو الأرقام دي موجودة، وبيفضلوا أيام لو مش موجودة.</span></div>
+</section>
+<!-- ============ 12 · اختبر نفسك ============ -->
+<section class="slide" data-slide="12">
+  <p class="kicker">اختبر نفسك</p>
+  <h2>8 أسئلة على اللي شفته</h2>
+  <p class="en">self-check</p>
+  <p class="lede">كل سؤال ليه إجابة واحدة صح. أول ما تختار، هتعرف صح ولا غلط وليه.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-answer="1" data-why="الوردية هي الوحدة اللي بتفتح برصيد، بتتجرّب فيها المبيعات، وبتتقفل بعدّ الدرج. من غيرها مفيش مسؤولية.">
+      <p class="q-text"><span class="q-num">1</span><span>الوحدة اللي بيتقفل عليها الكاش في الـ POS إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">الشهر المالي</button>
+        <button class="opt" type="button">الوردية</button>
+        <button class="opt" type="button">الفاتورة</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الـ POS لازم يبيع أوفلاين. اللي محتاج نت فعلاً هو التحقق من أرصدة العملاء والأسعار اللحظية.">
+      <p class="q-text"><span class="q-num">2</span><span>النت قطع في الفرع. إيه المفروض يحصل؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">الكاشير يستنى النت يرجع</button>
+        <button class="opt" type="button">البيع يكمّل أوفلاين بأسعار موجودة على الجهاز، ويترحّل بعدين</button>
+        <button class="opt" type="button">الفرع يقفل</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="لو نفس الفاتورة اتبعتت مرتين واتحسبت مرتين، كل قطعة نت بتبقى فلوس زيادة في الحسابات.">
+      <p class="q-text"><span class="q-num">3</span><span>بعد رجوع النت، أهم شرط في ترحيل الفواتير إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">السرعة</button>
+        <button class="opt" type="button">إن التراسل يبقى idempotent عشان الفاتورة متتكررش</button>
+        <button class="opt" type="button">إن التراسل يبقى بالليل بس</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="أغلب الفروق ليها سبب في الوردية نفسها: رصيد افتتاحي، مرتجع، أو طريقة دفع متسجلة غلط.">
+      <p class="q-text"><span class="q-num">4</span><span>الدرج فيه 200 جنيه زيادة. أول حاجة تعملها؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تسجلها كفرق وتقفل</button>
+        <button class="opt" type="button">تشوف تقرير الوردية وتقرير المرتجعات وطرق الدفع</button>
+        <button class="opt" type="button">تسأل الكاشير إذا كان سرق</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الخلط بينهم بيخلّي نفس الوردية تتطبع مرتين وتتحسب مرتين.">
+      <p class="q-text"><span class="q-num">5</span><span>إيه الفرق بين X و Z؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">مفيش فرق، اسمين لنفس التقرير</button>
+        <button class="opt" type="button">X بيقرأ من غير ما يقفل، وZ بيقفل الوردية وأرقامه هي اللي بتترحّل</button>
+        <button class="opt" type="button">X للكاشير وZ للمدير</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="عشان كده لازم تعرف الفرق بين «مبيعات الوردية» و«مبيعات اترحّلت في الوردية».">
+      <p class="q-text"><span class="q-num">6</span><span>فاتورة أوفلاين اترحّلت في وردية تانية. ده بيعمل إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">مفيش تأثير</button>
+        <button class="opt" type="button">الوردية التانية بتبان فيها مبيعات مش من درجها</button>
+        <button class="opt" type="button">الفاتورة بتتلغي</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="مفيش إجابة صح واحدة. اللي غلط إن القرار يبقى مش مكتوب، فكل تقرير يقول رقم مختلف.">
+      <p class="q-text"><span class="q-num">7</span><span>إمتى المخزون بيقل في نظام POS؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">لحظة البيع دايماً</button>
+        <button class="opt" type="button">لحظة الترحيل دايماً</button>
+        <button class="opt" type="button">ده قرار لازم يكون مكتوب، والاتنين ليهم تبعات</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="البيع اللي بيسمح بمخزون سالب من غير قاعدة مكتوبة معناه مفيش رقابة على المخزون في نقطة البيع.">
+      <p class="q-text"><span class="q-num">8</span><span>صنف رصيده 1 واتبيع مرتين في يوم من فرعين. ده معناه إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">طبيعي، المخزون بيتحدّث بالليل</button>
+        <button class="opt" type="button">فيه مشكلة في رقابة المخزون أو في توقيت خصمه</button>
+        <button class="opt" type="button">الباركود غلط</button>
+      </div>
+    </div>
+    <p class="score" id="score">جاوبت 0 من 8، وصح 0.</p>
+    <button class="replay" type="button" id="reset">↻ من الأول</button>
+  </div>
+</section>
+  </main>
+  <nav class="nav">
+    <button class="btn" type="button" id="prev">اللي قبله</button>
+    <button class="btn primary" type="button" id="next">اللي بعده</button>
+  </nav>
+</div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var count = document.getElementById('count');
+  var bar = document.getElementById('bar');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('active', k === i);
+      s.classList.remove('go');
+    });
+    var s = slides[i];
+    void s.offsetWidth;
+    s.classList.add('go');
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    window.scrollTo(0, 0);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function replay(){
+    var s = slides[i];
+    s.classList.remove('go');
+    void s.offsetWidth;
+    s.classList.add('go');
+  }
+
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  [].slice.call(document.querySelectorAll('[data-replay]')).forEach(function(b){
+    b.addEventListener('click', replay);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') { show(i + 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') { show(i - 1); }
+    else if (e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'r' || e.key === 'R') { replay(); }
+  });
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 55) { show(dx < 0 ? i + 1 : i - 1); }
+  }, {passive: true});
+
+  var answered = 0, correct = 0;
+  var total = document.querySelectorAll('.q').length;
+  var score = document.getElementById('score');
+  [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+    var ans = parseInt(q.getAttribute('data-answer'), 10);
+    var why = q.getAttribute('data-why');
+    var opts = [].slice.call(q.querySelectorAll('.opt'));
+    var done = false;
+    opts.forEach(function(btn, k){
+      btn.addEventListener('click', function(){
+        if (done) return;
+        done = true;
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if (j === ans) o.classList.add('right');
+          if (j === k && k !== ans) o.classList.add('wrong');
+        });
+        var note = document.createElement('p');
+        note.className = 'why ' + (k === ans ? 'ok' : 'no');
+        note.textContent = (k === ans ? 'صح. ' : 'مش صح. ') + why;
+        q.appendChild(note);
+        answered++;
+        if (k === ans) correct++;
+        score.textContent = 'جاوبت ' + answered + ' من ' + total + '، وصح ' + correct + '.';
+      });
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    answered = 0; correct = 0;
+    score.textContent = 'جاوبت 0 من ' + total + '، وصح 0.';
+    [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(o){
+        o.disabled = false; o.classList.remove('right', 'wrong');
+      });
+      var w = q.querySelector('.why');
+      if (w) w.parentNode.removeChild(w);
+      q.setAttribute('data-done', '');
+    });
+    replay();
+  });
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isFinite(start) && start > 0 ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
