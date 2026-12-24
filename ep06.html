@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الشاشة اللي بتقعد 40 ثانية · Performance triage</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0; --teal-line:#9dcfc8;
+  --indigo:#3b4cca; --indigo-soft:#eceefb;
+  --amber:#a85a06; --amber-soft:#fbf0e0; --amber-line:#e6cba0;
+  --red:#b3261e; --red-soft:#fbeae8;
+  --blue:#1d4ed8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#e9e7e2; color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:9px 16px 7px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+.count{font-size:12.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.track{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar{height:100%;width:10%;background:var(--teal);border-radius:2px;transition:width .35s ease}
+main{flex:1;padding:16px 16px 132px}
+.slide{display:none}
+.slide.active{display:block}
+.kicker{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin:0 0 2px}
+.kicker.n{color:var(--muted);font-weight:600;letter-spacing:0}
+h2{font-size:23px;line-height:1.4;margin:2px 0 2px;font-weight:800;letter-spacing:-.2px}
+.en{display:inline-block;direction:ltr;font-size:12.5px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+.lede{font-size:15.5px;margin:0 0 12px;color:#31363d}
+figure{margin:0 0 10px}
+svg{width:100%;height:auto;display:block;overflow:visible;max-width:540px;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+.take{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:12px 0 0}
+.take b{font-weight:700}
+.dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-top:9px}
+.add{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);vertical-align:middle;margin-inline-start:5px;font-weight:700;letter-spacing:.02em}
+details.gloss{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+details.gloss summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;list-style:none}
+details.gloss summary::-webkit-details-marker{display:none}
+details.gloss summary::before{content:"＋ ";font-weight:700}
+details.gloss[open] summary::before{content:"− "}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px;direction:ltr;text-align:right}
+details.gloss dd{margin:1px 0 0;color:#3a4048}
+.replay{margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.replay:active{background:var(--soft)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);z-index:30}
+.btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.3;cursor:default}
+/* ---------- animation engine ---------- */
+.slide .a{animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.3,1);animation-fill-mode:both;animation-play-state:paused;transform-box:view-box}
+.slide.go .a{animation-play-state:running}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,60)}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .slide .a{animation-duration:.001s!important;animation-delay:0s!important}
+}
+/* ---------- svg primitives ---------- */
+.box{fill:#fff;stroke:#c9ccd2;stroke-width:1.6}
+.box-soft{fill:var(--soft);stroke:#d5d7db;stroke-width:1.4}
+.chip{fill:#fff;stroke:var(--teal);stroke-width:1.6}
+.link{stroke:#c6c9cf;stroke-width:2;fill:none}
+.link-teal{stroke:var(--teal-line);stroke-width:2;fill:none}
+.link-dash{stroke:#c6c9cf;stroke-width:2;fill:none;stroke-dasharray:5 5}
+.t-mid{text-anchor:middle;dominant-baseline:middle}
+.t-end{text-anchor:end;dominant-baseline:middle}
+.t-rs{text-anchor:start;dominant-baseline:middle}
+.lbl{font-size:15px;font-weight:700;fill:var(--ink)}
+.lbl-sm{font-size:12px;fill:var(--muted)}
+.lbl-ar{font-size:13px;fill:var(--ink);font-weight:600}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:var(--ink);direction:ltr}
+.mono-s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted);direction:ltr}
+.tag{font-size:11.5px;font-weight:700;fill:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">ERP support · الحلقة 6</span>
+      <span class="count" id="count">1 / 10</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+  </header>
+  <main id="main"><style>
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;line-height:1.75;direction:ltr;text-align:left;overflow-x:auto;margin:10px 0 0;white-space:pre}
+pre.code .c{color:var(--muted)}
+.quiz .q{border-top:1px solid var(--line);padding:16px 0 4px}
+.quiz .q:first-of-type{border-top:0;padding-top:4px}
+.q-text{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;font-weight:700;margin:0 0 10px;line-height:1.5}
+.q-num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;margin-top:2px}
+.opts{display:grid;gap:8px}
+.opt{text-align:right;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--soft)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#0f766e;background:#e6f2f0;color:#0b5f59;font-weight:700}
+.opt.wrong{border-color:#b3261e;background:#fbeae8;color:#8f1d17}
+.why{font-size:13.5px;margin:9px 0 0;padding:9px 11px;border-radius:10px;background:var(--soft);color:#3a4048;line-height:1.6}
+.why.ok{background:#e6f2f0;color:#0b5f59}
+.why.no{background:#fbeae8;color:#8f1d17}
+.score{font-size:14px;color:#3a4048;margin:18px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-weight:700}
+</style>
+<!-- ============ 1 · العنوان ============ -->
+<section class="slide" data-slide="1">
+  <p class="kicker n">الحلقة 6 · الأداء</p>
+  <h2>الشاشة اللي بتقعد 40 ثانية</h2>
+  <p class="en">performance triage</p>
+  <p class="lede">تذكرة: «شاشة الفاتورة بقت بطيئة». الشاشة كانت ثانيتين، وبقت 40. حاجة واحدة اتغيرت: عدد الأصناف وصل 200 ألف. الشرائح دي بتوريك إزاي تلاقي السبب فين بالترتيب، بدل ما تجرب حلول وتشوف.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 200" role="img" aria-label="من الكليك للرد: أربع محطات">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="14" y="40" width="82" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="55" y="62">كليك</text>
+        <text class="mono-s t-mid" x="55" y="80">user</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.35s">
+        <rect class="box" x="112" y="40" width="82" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="153" y="62">السيرفر</text>
+        <text class="mono-s t-mid" x="153" y="80">app</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.6s;transform-origin:258px 66px">
+        <rect x="210" y="40" width="82" height="52" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/>
+        <text class="lbl-ar t-mid" x="251" y="62" style="fill:#8f1d17">الداتابيز</text>
+        <text class="mono-s t-mid" x="251" y="80" style="fill:#8f1d17">40s</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.85s">
+        <rect class="box" x="308" y="40" width="78" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="347" y="62">الشاشة</text>
+        <text class="mono-s t-mid" x="347" y="80">render</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.15s">
+        <path class="link" d="M96 66 L112 66"/>
+        <path class="link" d="M194 66 L210 66"/>
+        <path class="link" d="M292 66 L308 66"/>
+        <text class="lbl-sm t-mid" x="200" y="140">قبل أي إصلاح: اعرف الـ 40 ثانية بيتصرفوا فين</text>
+        <text class="lbl-sm t-mid" x="200" y="166">الوقت اللي في الداتابيز مش زي الوقت اللي في السيرفر</text>
+      </g>
+    </svg>
+    <figcaption>أربع محطات. لو مش عارف الوقت في أنهي واحدة، إنت بتخمن.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>أغلب «بطء النظام» في الشغل بيطلع كويري واحد، أو قفل، أو كود بيكرر نفس الطلب.</span></div>
+  <div class="take"><span class="dot"></span><span>والحل الصح بيبدأ بقياس، مش بإضافة index على كل عمود.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 2 · أربع عائلات ============ -->
+<section class="slide" data-slide="2">
+  <p class="kicker">الخريطة</p>
+  <h2>أربع أسباب، وأربع علامات</h2>
+  <p class="en">four families</p>
+  <p class="lede">البطء مش سبب واحد. فيه أربع عائلات بتغطي أغلب الحالات، وكل واحدة ليها علامة بتفرقها عن التانية من أول نظرة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 226" role="img" aria-label="أربع عائلات للبطء">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="10" width="364" height="46" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="28">slow query</text>
+        <text class="lbl-sm t-rs" x="366" y="28">الكويري بتقرا 200 ألف سطر عشان 20</text>
+        <text class="lbl-sm t-rs" x="366" y="46" style="fill:#6c7480">العلامة: بطيئة دايمًا وبنفس الشكل</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.3s">
+        <rect class="box-soft" x="18" y="64" width="364" height="46" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="82">blocking</text>
+        <text class="lbl-sm t-rs" x="366" y="82">حد تاني ماسك سطر ومش عامل commit</text>
+        <text class="lbl-sm t-rs" x="366" y="100" style="fill:#6c7480">العلامة: بتظهر وتختفي في أوقات معينة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect class="box-soft" x="18" y="118" width="364" height="46" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="136">N+1 calls</text>
+        <text class="lbl-sm t-rs" x="366" y="136">الشاشة بتعمل 200 طلب صغير بدل طلب واحد</text>
+        <text class="lbl-sm t-rs" x="366" y="154" style="fill:#6c7480">العلامة: كل طلب سريع، والمجموع بطيء</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.75s;transform-origin:200px 187px">
+        <rect x="18" y="172" width="364" height="46" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono-s t-rs" x="30" y="190" style="fill:#0b5f59">stale stats</text>
+        <text class="lbl-sm t-rs" x="366" y="190" style="fill:#0b5f59">الخطة القديمة بتفترض 500 سطر وفيهم 200 ألف</text>
+        <text class="lbl-sm t-rs" x="366" y="208" style="fill:#0b5f59">العلامة: نفس الكويري سريعة في بيئة وتقيلة في تانية</text>
+      </g>
+    </svg>
+    <figcaption>حدد العائلة الأول، وبعدها ادخل على التفاصيل.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>لو الشاشة بطيئة في كل الأوقات، ابدأ بالكويري. لو بتظهر ساعة معينة، ابدأ بالأقفال.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 3 · الخطة ============ -->
+<section class="slide" data-slide="3">
+  <p class="kicker">الأداة الأولى</p>
+  <h2>execution plan: الخطة بتقول الحقيقة</h2>
+  <p class="en">reading the plan</p>
+  <p class="lede">الخطة هي اللي الداتابيز ناوية تعمله. أهم حاجة فيها مش رقم التكلفة، هي: بتقرا الجدول كله ولا بتاخد الجزء المطلوب بس، والفرق بين السطور المتوقعة والسطور الحقيقية.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 224" role="img" aria-label="مقارنة seq scan و index scan">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect x="18" y="12" width="176" height="140" rx="11" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="mono t-mid" x="106" y="36" style="fill:#8f1d17">Seq Scan</text>
+        <text class="lbl-sm t-mid" x="106" y="62">يقرا الجدول كله</text>
+        <text class="mono-s t-mid" x="106" y="86" style="fill:#8f1d17">rows 200,000</text>
+        <text class="lbl-sm t-mid" x="106" y="112">عشان يطلّع 20</text>
+        <text class="lbl-sm t-mid" x="106" y="136" style="fill:#8f1d17">الوقت 38 ثانية</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.55s">
+        <rect x="206" y="12" width="176" height="140" rx="11" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono t-mid" x="294" y="36" style="fill:#0b5f59">Index Scan</text>
+        <text class="lbl-sm t-mid" x="294" y="62">يقرا الجزء المطلوب</text>
+        <text class="mono-s t-mid" x="294" y="86" style="fill:#0b5f59">rows 20</text>
+        <text class="lbl-sm t-mid" x="294" y="112">وبس</text>
+        <text class="lbl-sm t-mid" x="294" y="136" style="fill:#0b5f59">الوقت 0.2 ثانية</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:.95s">
+        <text class="lbl-sm t-mid" x="200" y="180">أول سطر تشوفه: نوع العملية على أكبر جدول</text>
+        <text class="lbl-sm t-mid" x="200" y="206">وبعده: estimated rows مقابل actual rows</text>
+      </g>
+    </svg>
+    <figcaption>الخطة مش رقم واحد. هي شجرة، اقراها من الأغلى للأرخص.</figcaption>
+  </figure>
+  <pre class="code"><span class="c">-- نفس الكويري، قبل وبعد</span>
+select code, name from item
+where company_id = 7 and is_active = 1
+order by code;</pre>
+  <div class="take"><span class="dot"></span><span>لو الفرق بين estimated وactual كبير، الخطة بتبني على معلومة غلط. ده عنوان مشكلة statistics.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 4 · الفهارس ============ -->
+<section class="slide" data-slide="4">
+  <p class="kicker">الحل الأشهر</p>
+  <h2>index: امتى ينفع وامتى بيضر</h2>
+  <p class="en">indexes</p>
+  <p class="lede">الفهرس زي فهرس الكتاب: بتوصل للصفحة على طول بدل ما تقلب كل الصفحات. بس كل فهرس بيتكتب مع كل إضافة وتعديل، فالفهرس الزيادة ببطّأ الحفظ.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 236" role="img" aria-label="متى ينفع الفهرس ومتى لا">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="10" width="364" height="42" rx="9"/>
+        <text class="lbl-sm t-rs" x="366" y="36">ينفع: عمود بتفلتر بيه كتير وبيجيب نسبة صغيرة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.28s">
+        <rect class="box-soft" x="18" y="60" width="364" height="42" rx="9"/>
+        <text class="lbl-sm t-rs" x="366" y="86">ينفع: عمود الربط بين جدولين (foreign key)</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.46s">
+        <rect class="box-soft" x="18" y="110" width="364" height="42" rx="9"/>
+        <text class="lbl-sm t-rs" x="366" y="136">في composite: ترتيب الأعمدة مهم، الأول هو اللي بيتفلتر</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.68s;transform-origin:200px 175px">
+        <rect x="18" y="160" width="364" height="42" rx="9" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="lbl-sm t-rs" x="366" y="186" style="fill:#8f1d17">بيضر: عمود بتختار بيه نص الجدول، أو جدول صغير أصلًا</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:.95s">
+        <text class="lbl-sm t-mid" x="200" y="222">كل فهرس = مساحة + وقت كتابة في كل insert</text>
+      </g>
+    </svg>
+    <figcaption>الفهرس بيسرّع القراءة وبيكلّف الكتابة. مش بلاش.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>لو الفلتر بيرجع نص الجدول، الخطة هتختار تقرا الجدول كله حتى لو الفهرس موجود. ده طبيعي مش عطل.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 5 · الأقفال ============ -->
+<section class="slide" data-slide="5">
+  <p class="kicker">لما الشاشة تقف خالص</p>
+  <h2>blocking: مستخدم واقف بيستنى مستخدم</h2>
+  <p class="en">locks and blocking</p>
+  <p class="lede">في البطء العادي الشاشة بترد بعد شوية. في الـ blocking الشاشة مش بترد خالص، لأن جلسة تانية ماسكة نفس السطر ولسه ما عملتش commit. والحل مش إعادة تشغيل السيرفر.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="جلسة ماسكة سطر وجلسة بتستنى">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="18" y="18" width="150" height="82" rx="10"/>
+        <text class="lbl-ar t-mid" x="93" y="42">جلسة 1</text>
+        <text class="mono-s t-mid" x="93" y="64">update item ...</text>
+        <text class="lbl-sm t-mid" x="93" y="88" style="fill:#8f1d17">ماسكة السطر</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.45s">
+        <rect class="box" x="232" y="18" width="150" height="82" rx="10"/>
+        <text class="lbl-ar t-mid" x="307" y="42">جلسة 2</text>
+        <text class="mono-s t-mid" x="307" y="64">select ... for update</text>
+        <text class="lbl-sm t-mid" x="307" y="88">بتستنى</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.85s;transform-origin:200px 140px">
+        <rect x="76" y="120" width="248" height="44" rx="9" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="lbl-sm t-mid" x="200" y="138" style="fill:#8f1d17">السطر مقفول لحد ما الجلسة 1 تعمل commit</text>
+        <text class="mono-s t-mid" x="200" y="156" style="fill:#8f1d17">wait · wait · wait</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.2s">
+        <path class="link" d="M168 58 L232 58"/>
+        <text class="lbl-sm t-mid" x="200" y="186">أشهر سبب: transaction مفتوحة في أداة، أو شاشة مفتوحة</text>
+        <text class="lbl-sm t-mid" x="200" y="210">التحقق: مين بيمنع مين، ومن إمتى</text>
+      </g>
+    </svg>
+    <figcaption>قبل ما تقتل جلسة، اعرف هي بتعمل إيه. القتل في نص شغل بيسيب بيانات ناقصة.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>الـ blocking مش عطل في النظام. هو ناتج عن ترتيب شغل غلط: transactions طويلة، أو تعديل من مكانين.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 6 · N+1 ============ -->
+<section class="slide" data-slide="6">
+  <p class="kicker">مشكلة في الكود</p>
+  <h2>200 طلب صغير بدل طلب واحد</h2>
+  <p class="en">N+1 queries</p>
+  <p class="lede">الشاشة بتجيب 50 صنف في طلب واحد، وبعدين لكل صنف بتسأل عن رصيده وسعره في طلب لوحده. كل طلب سريع في نفسه، والمجموع 40 ثانية. الداتابيز مش تعبانة، إحنا اللي بنكلمها 200 مرة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 210" role="img" aria-label="طلب واحد مقابل مئتين">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect x="18" y="16" width="176" height="120" rx="11" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="mono t-mid" x="106" y="42" style="fill:#8f1d17">N+1</text>
+        <text class="lbl-sm t-mid" x="106" y="70">طلب للقائمة</text>
+        <text class="lbl-sm t-mid" x="106" y="92">+ طلب لكل سطر</text>
+        <text class="mono-s t-mid" x="106" y="118" style="fill:#8f1d17">201 round trips</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <rect x="206" y="16" width="176" height="120" rx="11" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono t-mid" x="294" y="42" style="fill:#0b5f59">join</text>
+        <text class="lbl-sm t-mid" x="294" y="70">طلب واحد</text>
+        <text class="lbl-sm t-mid" x="294" y="92">بيرجع كل البيانات</text>
+        <text class="mono-s t-mid" x="294" y="118" style="fill:#0b5f59">1 round trip</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:.9s">
+        <text class="lbl-sm t-mid" x="200" y="170">الفرق مش في سرعة الداتابيز. الفرق في عدد المرات اللي بتكلمها</text>
+        <text class="lbl-sm t-mid" x="200" y="196">وكل رحلة ليها وقت شبكة ثابت، ولو الشبكة بعيدة المشكلة بتكبر</text>
+      </g>
+    </svg>
+    <figcaption>علامة N+1: العدد بيتضاعف مع عدد السطور، مش مع حجم الجدول.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>لو الشاشة بطيئة عند عميل عنده 50 صنف وكتير عند عميل عنده 500، فده N+1 مش كويري.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 7 · أخطاء شائعة ============ -->
+<section class="slide" data-slide="7">
+  <p class="kicker">اللي بيضيع وقت</p>
+  <h2>أربع حاجات متعملهاش</h2>
+  <p class="en">what not to do</p>
+  <p class="lede">في الترياج الوقت أغلى من الحل. الأربع حاجات دول بيستهلكوا الوقت وبيغيّروا الشكل من غير ما يحلوا السبب.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 224" role="img" aria-label="أخطاء شائعة في ترياج الأداء">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="10" width="364" height="42" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="36">restart</text>
+        <text class="lbl-sm t-rs" x="366" y="36">إعادة تشغيل السيرفر: بتخفي السبب مش بتحله</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.28s">
+        <rect class="box-soft" x="18" y="60" width="364" height="42" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="86">index all</text>
+        <text class="lbl-sm t-rs" x="366" y="86">فهرس على كل عمود: الحفظ بيبقى أبطأ</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.46s">
+        <rect class="box-soft" x="18" y="110" width="364" height="42" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="136">more RAM</text>
+        <text class="lbl-sm t-rs" x="366" y="136">رام أكتر قبل ما تعرف السبب: بتشتري وقت مش حل</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.68s;transform-origin:200px 175px">
+        <rect x="18" y="160" width="364" height="42" rx="9" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="mono-s t-rs" x="30" y="186" style="fill:#8f1d17">delete cache</text>
+        <text class="lbl-sm t-rs" x="366" y="186" style="fill:#8f1d17">حذف الكاش: بيبطّأ كل حاجة بعدها مؤقتًا</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:.95s">
+        <text class="lbl-sm t-mid" x="200" y="216">الأربعة بيتعملوا لما مفيش قياس</text>
+      </g>
+    </svg>
+    <figcaption>كل واحد فيهم ليه مكان. مكانه مش أول خطوة في ترياج.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>ولو المستخدم مستعجل، قوله «بشوف الوقت بيتصرف فين» — ده أسرع من «هجرب حاجة».</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 8 · القياس بعد الإصلاح ============ -->
+<section class="slide" data-slide="8">
+  <p class="kicker">الإثبات</p>
+  <h2>قبل وبعد، بنفس الاختبار</h2>
+  <p class="en">measure the fix</p>
+  <p class="lede">الإصلاح اللي مش مقيس مش إصلاح. نفس الشاشة، نفس البيانات، نفس عدد السطور، وقبل/بعد بالثواني. ولو الرقم اتحسن شوية بس، السبب لسه موجود.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 226" role="img" aria-label="قياس قبل وبعد الإصلاح">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="14" width="364" height="42" rx="9"/>
+        <text class="mono-s t-rs" x="30" y="40">before</text>
+        <text class="lbl-sm t-rs" x="366" y="40">40 ثانية · seq scan · 200,000 سطر</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.35s">
+        <rect x="18" y="64" width="364" height="42" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono-s t-rs" x="30" y="90" style="fill:#0b5f59">after</text>
+        <text class="lbl-sm t-rs" x="366" y="90" style="fill:#0b5f59">0.4 ثانية · index scan · 20 سطر</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.7s;transform-origin:200px 133px">
+        <rect x="18" y="114" width="364" height="38" rx="9" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-sm t-rs" x="366" y="137" style="fill:#a85a06">نفس الاختبار بالظبط، وإلا الرقم مش دليل</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.05s">
+        <text class="lbl-sm t-mid" x="200" y="186">سجّل الرقم في التذكرة: بعد شهرين هيتسأل تاني</text>
+        <text class="lbl-sm t-mid" x="200" y="212">ولو البيانات كبرت تاني، نفس السبب بيرجع</text>
+      </g>
+    </svg>
+    <figcaption>الرقم في التذكرة بيحمي اللي جاي بعدك من نفس الشغل.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>وفي الشغل: «بقيت أسرع» مش إجابة. «من 40 لـ 0.4 بنفس الاختبار» هي الإجابة.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 9 · خلاصة ============ -->
+<section class="slide" data-slide="9">
+  <p class="kicker">خلاصة</p>
+  <h2>خمس خطوات بالترتيب</h2>
+  <p class="en">triage order</p>
+  <p class="lede">لو جاتلك تذكرة أداء بكرة، امشي بالترتيب ده بدل ما تجرب.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 236" role="img" aria-label="ترتيب خطوات الترياج">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="18" y="8" width="364" height="40" rx="9"/>
+        <text class="mono t-rs" x="30" y="32">1</text>
+        <text class="lbl-sm t-rs" x="366" y="32">قيس: الوقت فين، ومن إمتى</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.26s">
+        <rect class="box-soft" x="18" y="56" width="364" height="40" rx="9"/>
+        <text class="mono t-rs" x="30" y="80">2</text>
+        <text class="lbl-sm t-rs" x="366" y="80">شوف الخطة: جدول كامل ولا جزء، متوقع ولا حقيقي</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.42s">
+        <rect class="box-soft" x="18" y="104" width="364" height="40" rx="9"/>
+        <text class="mono t-rs" x="30" y="128">3</text>
+        <text class="lbl-sm t-rs" x="366" y="128">لو بتظهر في أوقات معينة: دور على قفل أو انتظار</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.58s">
+        <rect class="box-soft" x="18" y="152" width="364" height="40" rx="9"/>
+        <text class="mono t-rs" x="30" y="176">4</text>
+        <text class="lbl-sm t-rs" x="366" y="176">لو العدد بيكبر مع السطور: N+1</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.78s;transform-origin:200px 216px">
+        <rect x="18" y="200" width="364" height="32" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="mono t-rs" x="30" y="220" style="fill:#0b5f59">5</text>
+        <text class="lbl-sm t-rs" x="366" y="220" style="fill:#0b5f59">أصلح، وقيس تاني بنفس الاختبار</text>
+      </g>
+    </svg>
+    <figcaption>الترتيب هو اللي بيوفر الوقت، مش الخبرة في الأداة.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>الحلقة الجاية: متطلبات وتحليل الفجوات، وإزاي تحوّل كلام المستخدم لمستند.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 10 · اختبر نفسك ============ -->
+<section class="slide" data-slide="10">
+  <p class="kicker">اختبر نفسك</p>
+  <h2>8 أسئلة على اللي شفته</h2>
+  <p class="en">self-check</p>
+  <p class="lede">كل سؤال ليه إجابة واحدة صح. أول ما تختار، هتعرف صح ولا غلط وليه.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-answer="1" data-why="البطء المتقطع غالبًا انتظار على قفل، مش كويري تقيلة. الكويري التقيلة بتفضل تقيلة في كل الأوقات.">
+      <p class="q-text"><span class="q-num">1</span><span>الشاشة بطيئة في أوقات معينة بس، وسريعة في غيرها. تبدأ بإيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">بإضافة فهرس على الجدول الكبير</button>
+        <button class="opt" type="button">بالأقفال والانتظار: مين ماسك إيه</button>
+        <button class="opt" type="button">بإعادة تشغيل السيرفر</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="قراءة الجدول كله عشان 20 سطر هو تعريف غياب فهرس مناسب للفلتر المستخدم.">
+      <p class="q-text"><span class="q-num">2</span><span>في الخطة لقيت Seq Scan على جدول 200 ألف سطر بيرجع 20 سطر. المشكلة إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">الجدول كبير لازم يتقسم</button>
+        <button class="opt" type="button">مفيش فهرس مناسب، أو الخطة مش بتستخدمه</button>
+        <button class="opt" type="button">السيرفر محتاج رام</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="الفرق الكبير بين المتوقع والحقيقي معناه إن الخطة بتبني قرارها على إحصاءات مش واقعية.">
+      <p class="q-text"><span class="q-num">3</span><span>estimated rows 500 وactual rows 200,000. إيه أول حاجة تشوفها؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">statistics الجدول قديمة أو مش محدثة</button>
+        <button class="opt" type="button">الشبكة بطيئة</button>
+        <button class="opt" type="button">الشاشة فيها كود كتير</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الطلبات فرديًا سريعة والمجموع بطيء = العدد هو المشكلة، مش سرعة كل طلب.">
+      <p class="q-text"><span class="q-num">4</span><span>كل طلب في الشاشة بيرد في 50 مللي، والمجموع 40 ثانية. ده إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">كويري تقيلة</button>
+        <button class="opt" type="button">N+1: عدد كبير من الطلبات الصغيرة</button>
+        <button class="opt" type="button">قفل على الجدول</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="الوقت بيكبر مع عدد السطور في الشاشة، وده توقيع N+1 بالظبط.">
+      <p class="q-text"><span class="q-num">5</span><span>عميل عنده 50 صنف الشاشة عنده سريعة، وعميل عنده 500 صنف بطيئة جدًا. أقرب تفسير؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">البيانات أكتر فالكويري أبطأ بشكل خطي، وده N+1</button>
+        <button class="opt" type="button">جهاز العميل أضعف</button>
+        <button class="opt" type="button">الضرائب</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="كل insert/update لازم يحدّث الفهارس المرتبطة، فالفهارس الزيادة بتحوّل مشكلة القراءة لمشكلة كتابة.">
+      <p class="q-text"><span class="q-num">6</span><span>ليه الفهرس على كل عمود فكرة وحشة؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">بياخد مساحة بس</button>
+        <button class="opt" type="button">كل فهرس بيبطّأ الإضافة والتعديل</button>
+        <button class="opt" type="button">الداتابيز بترفضه</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الدليل رقم مقيس بنفس الظروف. «جرب وشوف» مش إثبات، وبيخلي المشكلة ترجع.">
+      <p class="q-text"><span class="q-num">7</span><span>بعد الإصلاح، إزاي تثبت إنه اتحسن؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تقول للمستخدم جرب وشوف</button>
+        <button class="opt" type="button">نفس الاختبار ونفس البيانات، قبل/بعد بالثواني، والرقم في التذكرة</button>
+        <button class="opt" type="button">تعيد تشغيل السيرفر وتشوف</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="التخمين بيغيّر الشكل من غير ما يحل السبب، وبيستهلك وقت أكتر. القياس خطوة سريعة لو اتعملت بترتيب.">
+      <p class="q-text"><span class="q-num">8</span><span>المستخدم مستعجل وعايز حل دلوقتي، ومفيش قياس لسه. تعمل إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تضيف فهارس على الجداول الكبيرة</button>
+        <button class="opt" type="button">تزوّد الرام</button>
+        <button class="opt" type="button">تقيس الأول: الوقت بيتصرف فين، وتقول للمستخدم إن ده أسرع طريق</button>
+      </div>
+    </div>
+    <p class="score" id="score">جاوبت 0 من 8، وصح 0.</p>
+    <button class="replay" type="button" id="reset">↻ من الأول</button>
+  </div>
+</section>
+  </main>
+  <nav class="nav">
+    <button class="btn" type="button" id="prev">اللي قبله</button>
+    <button class="btn primary" type="button" id="next">اللي بعده</button>
+  </nav>
+</div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var count = document.getElementById('count');
+  var bar = document.getElementById('bar');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('active', k === i);
+      s.classList.remove('go');
+    });
+    var s = slides[i];
+    void s.offsetWidth;
+    s.classList.add('go');
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    window.scrollTo(0, 0);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function replay(){
+    var s = slides[i];
+    s.classList.remove('go');
+    void s.offsetWidth;
+    s.classList.add('go');
+  }
+
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  [].slice.call(document.querySelectorAll('[data-replay]')).forEach(function(b){
+    b.addEventListener('click', replay);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') { show(i + 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') { show(i - 1); }
+    else if (e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'r' || e.key === 'R') { replay(); }
+  });
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 55) { show(dx < 0 ? i + 1 : i - 1); }
+  }, {passive: true});
+
+  var answered = 0, correct = 0;
+  var total = document.querySelectorAll('.q').length;
+  var score = document.getElementById('score');
+  [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+    var ans = parseInt(q.getAttribute('data-answer'), 10);
+    var why = q.getAttribute('data-why');
+    var opts = [].slice.call(q.querySelectorAll('.opt'));
+    var done = false;
+    opts.forEach(function(btn, k){
+      btn.addEventListener('click', function(){
+        if (done) return;
+        done = true;
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if (j === ans) o.classList.add('right');
+          if (j === k && k !== ans) o.classList.add('wrong');
+        });
+        var note = document.createElement('p');
+        note.className = 'why ' + (k === ans ? 'ok' : 'no');
+        note.textContent = (k === ans ? 'صح. ' : 'مش صح. ') + why;
+        q.appendChild(note);
+        answered++;
+        if (k === ans) correct++;
+        score.textContent = 'جاوبت ' + answered + ' من ' + total + '، وصح ' + correct + '.';
+      });
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    answered = 0; correct = 0;
+    score.textContent = 'جاوبت 0 من ' + total + '، وصح 0.';
+    [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(o){
+        o.disabled = false; o.classList.remove('right', 'wrong');
+      });
+      var w = q.querySelector('.why');
+      if (w) w.parentNode.removeChild(w);
+      q.setAttribute('data-done', '');
+    });
+    replay();
+  });
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isFinite(start) && start > 0 ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
