@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>اليوزر اللي يقدر يعمل كل حاجة · Roles &amp; SoD</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0; --teal-line:#9dcfc8;
+  --indigo:#3b4cca; --indigo-soft:#eceefb;
+  --amber:#a85a06; --amber-soft:#fbf0e0; --amber-line:#e6cba0;
+  --red:#b3261e; --red-soft:#fbeae8;
+  --blue:#1d4ed8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#e9e7e2; color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:9px 16px 7px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+.count{font-size:12.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.track{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar{height:100%;width:10%;background:var(--teal);border-radius:2px;transition:width .35s ease}
+main{flex:1;padding:16px 16px 132px}
+.slide{display:none}
+.slide.active{display:block}
+.kicker{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin:0 0 2px}
+.kicker.n{color:var(--muted);font-weight:600;letter-spacing:0}
+h2{font-size:23px;line-height:1.4;margin:2px 0 2px;font-weight:800;letter-spacing:-.2px}
+.en{display:inline-block;direction:ltr;font-size:12.5px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+.lede{font-size:15.5px;margin:0 0 12px;color:#31363d}
+figure{margin:0 0 10px}
+svg{width:100%;height:auto;display:block;overflow:visible;max-width:540px;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+.take{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:12px 0 0}
+.take b{font-weight:700}
+.dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-top:9px}
+.add{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);vertical-align:middle;margin-inline-start:5px;font-weight:700;letter-spacing:.02em}
+details.gloss{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+details.gloss summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;list-style:none}
+details.gloss summary::-webkit-details-marker{display:none}
+details.gloss summary::before{content:"＋ ";font-weight:700}
+details.gloss[open] summary::before{content:"− "}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px;direction:ltr;text-align:right}
+details.gloss dd{margin:1px 0 0;color:#3a4048}
+.replay{margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.replay:active{background:var(--soft)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);z-index:30}
+.btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.3;cursor:default}
+/* ---------- animation engine ---------- */
+.slide .a{animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.3,1);animation-fill-mode:both;animation-play-state:paused;transform-box:view-box}
+.slide.go .a{animation-play-state:running}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,60)}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .slide .a{animation-duration:.001s!important;animation-delay:0s!important}
+}
+/* ---------- svg primitives ---------- */
+.box{fill:#fff;stroke:#c9ccd2;stroke-width:1.6}
+.box-soft{fill:var(--soft);stroke:#d5d7db;stroke-width:1.4}
+.chip{fill:#fff;stroke:var(--teal);stroke-width:1.6}
+.link{stroke:#c6c9cf;stroke-width:2;fill:none}
+.link-teal{stroke:var(--teal-line);stroke-width:2;fill:none}
+.link-dash{stroke:#c6c9cf;stroke-width:2;fill:none;stroke-dasharray:5 5}
+.t-mid{text-anchor:middle;dominant-baseline:middle}
+.t-end{text-anchor:end;dominant-baseline:middle}
+.t-rs{text-anchor:start;dominant-baseline:middle}
+.lbl{font-size:15px;font-weight:700;fill:var(--ink)}
+.lbl-sm{font-size:12px;fill:var(--muted)}
+.lbl-ar{font-size:13px;fill:var(--ink);font-weight:600}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:var(--ink);direction:ltr}
+.mono-s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted);direction:ltr}
+.tag{font-size:11.5px;font-weight:700;fill:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">ERP support · الحلقة 9</span>
+      <span class="count" id="count">1 / 12</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+  </header>
+  <main id="main"><style>
+.cmp{display:grid;gap:10px;margin:12px 0 0}
+.cmp.two{grid-template-columns:1fr 1fr}
+@media (max-width:540px){.cmp.two{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}
+.card h4{margin:0 0 6px;font-size:14.5px;line-height:1.4}
+.card p{margin:0;font-size:13.5px;color:#3a4048;line-height:1.6}
+.card ul{margin:7px 0 0;padding-inline-start:17px;font-size:13.5px;color:#3a4048;line-height:1.65}
+.card li{margin:2px 0}
+.card .k{display:block;direction:ltr;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--muted);margin:0 0 4px;letter-spacing:.02em}
+.card.teal{border-color:var(--teal-line);background:var(--teal-soft)}
+.card.red{border-color:#e6b3ad;background:var(--red-soft)}
+.card.amber{border-color:var(--amber-line);background:var(--amber-soft)}
+.quiz .q{border-top:1px solid var(--line);padding:16px 0 4px}
+.quiz .q:first-of-type{border-top:0;padding-top:4px}
+.q-text{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;font-weight:700;margin:0 0 10px;line-height:1.5}
+.q-num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;margin-top:2px}
+.opts{display:grid;gap:8px}
+.opt{text-align:right;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--soft)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#0f766e;background:#e6f2f0;color:#0b5f59;font-weight:700}
+.opt.wrong{border-color:#b3261e;background:#fbeae8;color:#8f1d17}
+.why{font-size:13.5px;margin:9px 0 0;padding:9px 11px;border-radius:10px;background:var(--soft);color:#3a4048;line-height:1.6}
+.why.ok{background:#e6f2f0;color:#0b5f59}
+.why.no{background:#fbeae8;color:#8f1d17}
+.score{font-size:14px;color:#3a4048;margin:18px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-weight:700}
+</style>
+<!-- ============ 1 · العنوان ============ -->
+<section class="slide" data-slide="1">
+  <p class="kicker n">الحلقة 9 · الصلاحيات والـ controls</p>
+  <h2>اليوزر اللي يقدر يعمل كل حاجة</h2>
+  <p class="en">roles · segregation of duties · audit trail</p>
+  <p class="lede">محاسب في الشركة عنده صلاحية يعمل مورد جديد، ويصرف له، ويرحّل القيد. تلات شاشات، حساب واحد. عمل مورد وهمي، صرف له، رحّل. الـ audit trail سجّل كل خطوة، ومحدش قرأه. الحلقة دي عن الفرق بين إن السيستم يعرف مين عمل إيه، وإن الشركة تمنع اللي مش مفروض يحصل.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 152" role="img" aria-label="خطوات ثلاث على حساب واحد">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c6c9cf"/></marker></defs>
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="24" width="108" height="54" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="114" y="42">مورد جديد</text><text class="mono-s t-mid" x="70" y="62">master data</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="146" y="24" width="108" height="54" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="244" y="42">صرف</text><text class="mono-s t-mid" x="200" y="62">payment</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="276" y="24" width="108" height="54" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="42">ترحيل</text><text class="mono-s t-mid" x="330" y="62">post</text>
+      </g>
+      <path class="link a" d="M126 51 L142 51" style="animation-name:draw;animation-delay:.3s" marker-end="url(#ah)"/>
+      <path class="link a" d="M256 51 L272 51" style="animation-name:draw;animation-delay:.55s" marker-end="url(#ah)"/>
+      <text class="lbl-sm t-mid" x="200" y="104" style="fill:#6c7480">حساب واحد · تلات خطوات · صفر موافقات</text>
+      <text class="lbl-sm t-mid" x="200" y="130" style="fill:#6c7480">السيستم سجّل. الشركة ما منعتش.</text>
+    </svg>
+    <figcaption>الـ audit trail بيقول مين عمل إيه بعد ما يحصل. الـ controls بتمنعه يحصل من الأول.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>الخلاصة:</b> الصلاحية مش «الشاشة ظاهرة ولا لأ». الصلاحية هي الفعل اللي حد يقدر يعمله لوحده من غير حد تاني يشوفه.</span></div>
+</section>
+<!-- ============ 2 · الصلاحية على الفعل ============ -->
+<section class="slide" data-slide="2">
+  <p class="kicker">قبل الأدوار</p>
+  <h2>الصلاحية على الفعل، مش على الشاشة</h2>
+  <p class="en">function-level access</p>
+  <p class="lede">أول ما حد يطلب صلاحية بيقول «افتحلي شاشة المدفوعات». الشاشة دي فيها تلات أفعال مختلفة، وكل واحد فيهم له وزن مختلف. لو فتحتها كلها، فتحت التلاتة.</p>
+
+  <div class="cmp">
+    <div class="card">
+      <span class="k">view</span>
+      <h4>يشوف</h4>
+      <p>يقدر يقرأ الفاتورة والمرفقات. مش بيغيّر حاجة. أخف نوع، ولسه سرّي في حالات.</p>
+    </div>
+    <div class="card amber">
+      <span class="k">create / edit</span>
+      <h4>يعمل ويعدّل</h4>
+      <p>يضيف مورد، يعدّل سعر، يغيّر رقم حساب. هنا بيبدأ الأثر المالي.</p>
+    </div>
+    <div class="card red">
+      <span class="k">approve / post</span>
+      <h4>يعتمد ويرحّل</h4>
+      <p>يخلي الحركة تبقى في الحسابات. ده الفعل اللي مينفعش يبقى مع اللي عمل الحركة.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>عشان كده:</b> بنطلب الصلاحيات بالأفعال، وبنكتب جنب كل فعل مين بيعمله. «شاشة المدفوعات» مش طلب، ده عنوان.</span></div>
+</section>
+<!-- ============ 3 · الأدوار ============ -->
+<section class="slide" data-slide="3">
+  <p class="kicker">الأدوار</p>
+  <h2>الصلاحية بتتعطى لوظيفة، مش لشخص</h2>
+  <p class="en">role-based access</p>
+  <p class="lede">لو وزّعت صلاحيات على أشخاص، بعد سنة محدش يعرف ليه فلان عنده حاجة. الدور بيخلّي السؤال بسيط: الوظيفة دي بتحتاج إيه؟</p>
+
+  <figure>
+    <svg viewBox="0 0 400 168" role="img" aria-label="من الوظيفة للدور للصلاحية">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="14" width="108" height="52" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="114" y="34">وظيفة</text><text class="lbl-sm t-mid" x="70" y="54">محاسب موردين</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="146" y="14" width="108" height="52" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="244" y="34">دور</text><text class="mono-s t-mid" x="200" y="54">AP-CLERK</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="276" y="14" width="108" height="52" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="34">صلاحيات</text><text class="lbl-sm t-mid" x="330" y="54">5 أفعال</text>
+      </g>
+      <path class="link a" d="M126 40 L142 40" style="animation-name:draw;animation-delay:.3s" marker-end="url(#ah)"/>
+      <path class="link a" d="M256 40 L272 40" style="animation-name:draw;animation-delay:.55s" marker-end="url(#ah)"/>
+      <g class="a" style="animation-name:rise;animation-delay:0.90s">
+<rect x="16" y="86" width="368" height="62" rx="10" fill="#f7f6f3" stroke="#d5d7db" stroke-width="1.4"/><text class="lbl-ar t-rs" x="374" y="106">القاعدة</text><text class="lbl-sm t-rs" x="374" y="126">شخص جديد في نفس الوظيفة بياخد نفس الدور — مش صلاحيات زيادة</text><text class="lbl-sm t-rs" x="374" y="142">وشخص بيمشي، الدور بيتشال، مش الصلاحية</text>
+      </g>
+    </svg>
+    <figcaption>الدور المتسمّى باسم واضح هو اللي بيتقري في المراجعة بعد سنين. «صلاحيات أحمد» مش دور.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>علامة نظام تعبان:</b> 40 دور في النظام وكلهم نسخ من بعض بفروق مش معروفة. ساعتها مفيش حد يقدر يقول مين بيقدر يعمل إيه.</span></div>
+</section>
+<!-- ============ 4 · أصغر صلاحية ============ -->
+<section class="slide" data-slide="4">
+  <p class="kicker">القاعدة الأولى</p>
+  <h2>أصغر صلاحية تكفي الشغل</h2>
+  <p class="en">least privilege</p>
+  <p class="lede">أسهل حل دايمًا إنك تدّي صلاحية كاملة وتقول «هو أمين». المشكلة إن الصلاحية الزيادة مش بتضر لما الشخص يبقى أمين، بتضر لما حد ياخد حسابه، أو لما يغلط بالغلط.</p>
+
+  <div class="cmp two">
+    <div class="card red">
+      <span class="k">wide</span>
+      <h4>صلاحية واسعة</h4>
+      <ul>
+        <li>يقدر يعدّل أي مورد</li>
+        <li>يقدر يعتمد أي مبلغ</li>
+        <li>يقدر يفتح أي فترة مقفولة</li>
+        <li>مريح، ومفيش حد بيسأل</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <span class="k">narrow</span>
+      <h4>اللي الشغل محتاجه بس</h4>
+      <ul>
+        <li>يعمل مورد، ومش يعدّله بعد الاعتماد</li>
+        <li>يعتمد لحد مبلغ محدد</li>
+        <li>يفتح فترة مفتوحة بس</li>
+        <li>محتاج موافقة لكل استثناء</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>سؤال بيتسأل لكل صلاحية:</b> لو الشخص ده استخدم الصلاحية دي غلط، إيه أكبر ضرر ممكن؟ لو الجواب «كل حاجة»، الصلاحية واسعة زيادة.</span></div>
+</section>
+<!-- ============ 5 · فكرة SoD ============ -->
+<section class="slide" data-slide="5">
+  <p class="kicker">الفصل</p>
+  <h2>SoD: الخطوة اللي بتخلي حد يخدع نفسه</h2>
+  <p class="en">segregation of duties</p>
+  <p class="lede">الفكرة مش «الناس مش موثوقة». الفكرة إن أي شغل فيه فلوس، لو شخص واحد بيقدر يبدأه ويوافق عليه وينفّذه، مفيش نقطة حد تاني يشوف فيها حاجة غلط.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 180" role="img" aria-label="تقسيم العمل بين ثلاث أشخاص">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="16" width="108" height="54" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="114" y="34">يعمل</text><text class="mono-s t-mid" x="70" y="54">clerk</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="146" y="16" width="108" height="54" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="244" y="34">يوافق</text><text class="mono-s t-mid" x="200" y="54">manager</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="276" y="16" width="108" height="54" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="34">ينفّذ</text><text class="mono-s t-mid" x="330" y="54">treasury</text>
+      </g>
+      <path class="link a" d="M126 43 L142 43" style="animation-name:draw;animation-delay:.3s" marker-end="url(#ah)"/>
+      <path class="link a" d="M256 43 L272 43" style="animation-name:draw;animation-delay:.55s" marker-end="url(#ah)"/>
+      <text class="lbl-sm t-rs" x="384" y="104">الشخص الواحد مش بيشوف غير حتته</text>
+      <text class="lbl-sm t-rs" x="384" y="126" style="fill:#3a4048">ولو حتته غلط، اللي بعده بيلقطها</text>
+      <text class="lbl-sm t-rs" x="384" y="148" style="fill:#3a4048">وكل خطوة ليها اسم ووقت في الـ audit trail</text>
+    </svg>
+    <figcaption>الفصل ده هو اللي بيخلّي المراجعة ممكنة أصلاً. من غيره، المدقق بيدوّر على إبرة في كومة.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>اللي بيمنع الغلط مش الذمة:</b> اللي بيمنعه إن حد تاني لازم يشوف الحركة قبل ما تتحوّل لفلوس.</span></div>
+</section>
+<!-- ============ 6 · جدول التعارض ============ -->
+<section class="slide" data-slide="6">
+  <p class="kicker">التعارضات</p>
+  <h2>أشهر أربع تعارضات بتتكرر في كل نظام</h2>
+  <p class="en">conflicting duties</p>
+  <p class="lede">مش محتاج تحفظ قائمة طويلة. الأربعة دول بيغطّوا أغلب اللي بيحصل، وأي تعارض تاني غالباً نسخة منهم.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 232" role="img" aria-label="جدول تعارض المهام">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<text class="lbl-sm t-rs" x="374" y="16">الفعل الأول</text><text class="lbl-sm t-mid" x="200" y="16">بيتصادم مع</text><text class="lbl-sm t-end" x="26" y="16">النتيجة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.25s">
+<rect x="16" y="24" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="44">إنشاء مورد</text><text class="lbl-ar t-mid" x="200" y="44">الصرف ليه</text><text class="lbl-sm t-end" x="26" y="44">مورد وهمي</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.40s">
+<rect x="16" y="70" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="90">أمر شراء</text><text class="lbl-ar t-mid" x="200" y="90">استلام البضاعة</text><text class="lbl-sm t-end" x="26" y="90">بضاعة وهمية</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.55s">
+<rect x="16" y="116" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="136">قيد يومية</text><text class="lbl-ar t-mid" x="200" y="136">ترحيل القيد</text><text class="lbl-sm t-end" x="26" y="136">قيد مستخبي</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.70s">
+<rect x="16" y="162" width="368" height="40" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="182">تعديل الصلاحيات</text><text class="lbl-ar t-mid" x="200" y="182">استخدامها</text><text class="lbl-sm t-end" x="26" y="182">يوسّع لنفسه</text>
+      </g>
+      <text class="lbl-sm t-mid" x="200" y="222" style="fill:#6c7480">كل سطر فيهم = حد يقدر يعمل حاجة ومحدش بيشوفها</text>
+    </svg>
+    <figcaption>السطر الأخير أخطرهم: اللي بيوزّع الصلاحيات لو بيستخدمها، مفيش حد فوقه فعلياً.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>في الواقع:</b> الشركات الصغيرة مش بتقدر تفصل كل حاجة. الحل ساعتها مش تجاهل، الحل control بديل مكتوب: مراجعة شهرية بتوقيع.</span></div>
+</section>
+<!-- ============ 7 · الداخل والخارج ============ -->
+<section class="slide" data-slide="7">
+  <p class="kicker">دورة حياة الحساب</p>
+  <h2>الخطر مش في الحساب الجديد، في القديم</h2>
+  <p class="en">joiner · mover · leaver</p>
+  <p class="lede">أغلب مشاكل الصلاحيات مش بتيجي من حد جديد خد صلاحية زيادة. بتيجي من حد نقل قسم وبقى عنده صلاحيات الوظيفتين، أو حد مشي وحسابه لسه شغال.</p>
+
+  <div class="cmp">
+    <div class="card">
+      <span class="k">joiner</span>
+      <h4>حد جديد</h4>
+      <p>دور واضح من أول يوم، مش «نفس صلاحيات زميله» — عشان زميله ده نفسه ممكن يكون عنده زيادة من سنين.</p>
+    </div>
+    <div class="card amber">
+      <span class="k">mover</span>
+      <h4>حد اتنقل</h4>
+      <p>الصلاحيات القديمة بتتشال في نفس اليوم. لو اتسابت، بقى عنده صلاحية قسمين، وده تعارض SoD جاهز.</p>
+    </div>
+    <div class="card red">
+      <span class="k">leaver</span>
+      <h4>حد مشي</h4>
+      <p>الحساب بيتقفل في يوم الخروج، مش لما حد يفتكر. حساب شغال لحد مشي = باب مفتوح في الـ audit trail.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>السؤال اللي بيكشف كتير:</b> اطلب قائمة الموظفين الحاليين وقارنها بالمستخدمين النشطين. الفرق بينهم هو أخطر تقرير في المشروع.</span></div>
+</section>
+<!-- ============ 8 · audit trail ============ -->
+<section class="slide" data-slide="8">
+  <p class="kicker">الأثر</p>
+  <h2>الـ audit trail بيقول مين، إمتى، وإيه قبل وبعد</h2>
+  <p class="en">audit trail</p>
+  <p class="lede">الـ audit trail مش log تقني فيه رسايل خطأ. ده سجل تغييرات على البيانات نفسها: مين غيّر السعر، من كام لكام، وإمتى.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 200" role="img" aria-label="سجل تغيير على صنف">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="12" width="368" height="44" rx="10" fill="#f7f6f3" stroke="#d5d7db" stroke-width="1.4"/><text class="lbl-ar t-rs" x="374" y="32">صنف: ITEM-221 · السعر</text><text class="mono-s t-rs" x="26" y="32">2026-06-14 09:12</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="16" y="62" width="368" height="44" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="82">قبل: 1,200 EGP</text><text class="mono-s t-rs" x="26" y="82">user: m.adel</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="16" y="112" width="368" height="44" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="132">بعد: 620 EGP</text><text class="mono-s t-rs" x="26" y="132">reason: —</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.85s">
+<rect x="16" y="162" width="368" height="30" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-sm t-rs" x="374" y="177">مين قرأ السجل ده؟</text>
+      </g>
+    </svg>
+    <figcaption>السجل اللي محدش بيقراه بيبقى دليل بعد المصيبة، مش control قبلها.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>ثلاث حاجات لازم يكونوا في السجل:</b> المستخدم (مش حساب مشترك) · القيمة قبل وبعد · والسبب لو التغيير حساس. من غير التلاتة، السجل مش بيجاوب على أي سؤال.</span></div>
+</section>
+<!-- ============ 9 · controls تانية ============ -->
+<section class="slide" data-slide="9">
+  <p class="kicker">مش صلاحيات بس</p>
+  <h2>أربع controls بتقفل اللي الصلاحيات مش بتقفله</h2>
+  <p class="en">preventive &amp; detective controls</p>
+  <p class="lede">الصلاحيات بتمنع حد إنه يعمل حاجة. فيه حاجات لازم تتقفل بطريقة تانية، لأن اللي بيعملها عنده حق فيها فعلاً.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">approval limit</span>
+      <h4>حد المبلغ</h4>
+      <p>الشخص بيعتمد لحد رقم، وفوقه بيتصعّد. الرقم بيتحدد من السياسة، مش من اللي بيستخدم السيستم.</p>
+    </div>
+    <div class="card">
+      <span class="k">period lock</span>
+      <h4>قفل الفترة</h4>
+      <p>بعد إقفال الشهر، مفيش قيد جديد فيه. التعديل بيبقى بقيد تصحيحي في الشهر الجديد، وبيسيب أثر.</p>
+    </div>
+    <div class="card">
+      <span class="k">master data</span>
+      <h4>تغيير البيانات الأساسية</h4>
+      <p>سعر، حساب بنكي، نسبة ضريبة: التغيير محتاج موافقة، ومش بيحصل من نفس شاشة الحركة اليومية.</p>
+    </div>
+    <div class="card">
+      <span class="k">review</span>
+      <h4>مراجعة دورية</h4>
+      <p>كل ربع سنة: مين عنده إيه، وهل لسه محتاجه. دي الـ control اللي بيمسك اللي فات من كل الباقي.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>الفرق:</b> أول تلاتة بيمنعوا (preventive)، والرابعة بتكشف (detective). محتاج الاتنين، لأن المنع مش بيغطّي كل حاجة.</span></div>
+</section>
+<!-- ============ 10 · إزاي تختبرها ============ -->
+<section class="slide" data-slide="10">
+  <p class="kicker">الاختبار</p>
+  <h2>إزاي تتأكد إن الصلاحيات شغالة فعلاً</h2>
+  <p class="en">testing access controls</p>
+  <p class="lede">الصلاحية اللي متظبطة على الورق ومش متجرّبة، مش صلاحية. والاختبار مش إنك تدخل بحساب المدير وتشوف الشاشة ظاهرة.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 226" role="img" aria-label="خطوات اختبار الصلاحية">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="12" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="32">1 · مستخدم تجريبي لكل دور</text><text class="mono-s t-rs" x="26" y="32">role by role</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.30s">
+<rect x="16" y="58" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="78">2 · جرّب الفعل المسموح: لازم يعدّي</text><text class="mono-s t-rs" x="26" y="78">positive</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.50s">
+<rect x="16" y="104" width="368" height="40" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="124">3 · جرّب الفعل الممنوع: لازم يترفض</text><text class="mono-s t-rs" x="26" y="124">negative</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.70s">
+<rect x="16" y="150" width="368" height="40" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="170">4 · سجّل النتيجة في الـ role matrix</text><text class="mono-s t-rs" x="26" y="170">evidence</text>
+      </g>
+      <text class="lbl-sm t-mid" x="200" y="212" style="fill:#6c7480">الخطوة 3 هي الاختبار. من غيرها إنت بتشوف الشاشة بس.</text>
+    </svg>
+    <figcaption>الفعل الممنوع اللي بيعدّي هو أخطر نتيجة في الـ UAT، ومحدش بيكتبها لو مش بيسأل عنها.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>في التسليم:</b> role matrix (كل دور وإيه اللي بيعمله) + SoD matrix (كل تعارض وإزاي متغطّي). الورقتين دول بيسافروا مع المشروع بعد ما الناس تمشي.</span></div>
+</section>
+<!-- ============ 11 · اللي بيفضل ============ -->
+<section class="slide" data-slide="11">
+  <p class="kicker">بعد التسليم</p>
+  <h2>اللي بيفضل بعد ما المشروع يخلص</h2>
+  <p class="en">who owns access</p>
+  <p class="lede">المشروع بيسلّم أدوار وصلاحيات. اللي بيسلّم معاهم حاجة أهم: مين المسؤول إن ده يفضل صح بعد ست شهور.</p>
+
+  <div class="cmp">
+    <div class="card">
+      <span class="k">owner</span>
+      <h4>مالك الصلاحيات</h4>
+      <p>شخص بالاسم، مش «الـ IT». هو اللي بيوافق على أي دور جديد، وبيتعمل باسمه المراجعة الربع سنوية.</p>
+    </div>
+    <div class="card">
+      <span class="k">process</span>
+      <h4>طريقة الطلب</h4>
+      <p>طلب مكتوب، موافقة، تنفيذ، وتسجيل. الطلب الشفهي هو اللي بيخلّي «محدش عارف مين فتحها».</p>
+    </div>
+    <div class="card">
+      <span class="k">review</span>
+      <h4>المراجعة الدورية</h4>
+      <p>كل ربع: قائمة الأدوار بتتبعت لمالكها، بيرد «لسه محتاج» أو «اشيله». الرد بيتسجّل.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>لو مفيش مالك:</b> كل حد جديد هياخد صلاحيات زميله، وكل حد بيمشي هيسيب حسابه، وبعد سنة الـ audit trail هيبقى فيه أسماء محدش يعرفها.</span></div>
+</section>
+<!-- ============ 12 · اختبر نفسك ============ -->
+<section class="slide" data-slide="12">
+  <p class="kicker">اختبر نفسك</p>
+  <h2>8 أسئلة على اللي شفته</h2>
+  <p class="en">self-check</p>
+  <p class="lede">كل سؤال ليه إجابة واحدة صح. أول ما تختار، هتعرف صح ولا غلط وليه.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-answer="1" data-why="«افتحلي الشاشة» مش طلب صلاحية. الشاشة فيها أفعال مختلفة، وكل فعل له وزن مختلف.">
+      <p class="q-text"><span class="q-num">1</span><span>الصلاحية على إيه بالظبط؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">الشاشة اللي ظاهرة في القائمة</button>
+        <button class="opt" type="button">الفعل اللي الشخص يقدر يعمله لوحده</button>
+        <button class="opt" type="button">التقرير اللي بيقدر يفتحه</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الفصل مش عن الثقة في الأشخاص، عن إن مفيش نقطة حد تاني يشوف فيها حاجة غلط.">
+      <p class="q-text"><span class="q-num">2</span><span>SoD بيمنع إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">إن حد يغلط في الإدخال</button>
+        <button class="opt" type="button">إن شخص واحد يبدأ حركة ويوافق عليها وينفّذها لوحده</button>
+        <button class="opt" type="button">إن السيستم يبقى بطيء</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="اللي بيوزّع الصلاحيات لو بيستخدمها، مفيش حد فوقه فعلياً يقدر يمنعه.">
+      <p class="q-text"><span class="q-num">3</span><span>أي تعارض في الجدول أخطر من الباقي؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">إنشاء مورد والصرف ليه</button>
+        <button class="opt" type="button">أمر شراء واستلام البضاعة</button>
+        <button class="opt" type="button">تعديل الصلاحيات واستخدامها</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="لما الفصل مش ممكن، بيتغطّى بمراجعة مكتوبة ومحددة، مش بتجاهل.">
+      <p class="q-text"><span class="q-num">4</span><span>شركة صغيرة مش قادرة تفصل كل حاجة. تعمل إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تتجاهل الموضوع لأن الشغل صغير</button>
+        <button class="opt" type="button">control بديل مكتوب: مراجعة شهرية بتوقيع</button>
+        <button class="opt" type="button">تدّي كل الصلاحيات للمدير المالي</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الصلاحيات القديمة مع الجديدة = تعارض SoD جاهز. النقل هو أخطر لحظة، مش التعيين.">
+      <p class="q-text"><span class="q-num">5</span><span>موظف اتنقل من المشتريات للمخازن. أهم حاجة تعملها؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تدّيله صلاحيات المخازن</button>
+        <button class="opt" type="button">تشيل صلاحيات المشتريات في نفس اليوم</button>
+        <button class="opt" type="button">تسيب القديمة لحد المراجعة الربع سنوية</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الفرق بينهم هو الحسابات اللي لسه شغالة لناس مشيت، ودي أكتر حاجة بتتنسى.">
+      <p class="q-text"><span class="q-num">6</span><span>أخطر تقرير تقارن بيه في مشروع صلاحيات؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تقرير الأداء</button>
+        <button class="opt" type="button">قائمة الموظفين الحاليين مقابل المستخدمين النشطين</button>
+        <button class="opt" type="button">تقرير الأخطاء</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="السجل اللي مفيهوش القيمة قبل وبعد مش بيقول حصل إيه، بيقول إن حاجة حصلت.">
+      <p class="q-text"><span class="q-num">7</span><span>الـ audit trail لازم يجاوب على إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">مين، إمتى، والقيمة قبل وبعد</button>
+        <button class="opt" type="button">عدد مرات الدخول بس</button>
+        <button class="opt" type="button">رسايل الأخطاء التقنية</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الفعل المسموح لازم يعدّي، والفعل الممنوع لازم يترفض. من غير التاني، إنت بتشوف الشاشة بس.">
+      <p class="q-text"><span class="q-num">8</span><span>اختبار الصلاحيات الحقيقي هو إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تدخل بحساب المدير وتشوف كل الشاشات ظاهرة</button>
+        <button class="opt" type="button">تجرب الفعل الممنوع وتتأكد إنه بيترفض</button>
+        <button class="opt" type="button">تقرأ الـ role matrix على الورق</button>
+      </div>
+    </div>
+    <p class="score" id="score">جاوبت 0 من 8، وصح 0.</p>
+    <button class="replay" type="button" id="reset">↻ من الأول</button>
+  </div>
+</section>
+  </main>
+  <nav class="nav">
+    <button class="btn" type="button" id="prev">اللي قبله</button>
+    <button class="btn primary" type="button" id="next">اللي بعده</button>
+  </nav>
+</div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var count = document.getElementById('count');
+  var bar = document.getElementById('bar');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('active', k === i);
+      s.classList.remove('go');
+    });
+    var s = slides[i];
+    void s.offsetWidth;
+    s.classList.add('go');
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    window.scrollTo(0, 0);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function replay(){
+    var s = slides[i];
+    s.classList.remove('go');
+    void s.offsetWidth;
+    s.classList.add('go');
+  }
+
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  [].slice.call(document.querySelectorAll('[data-replay]')).forEach(function(b){
+    b.addEventListener('click', replay);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') { show(i + 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') { show(i - 1); }
+    else if (e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'r' || e.key === 'R') { replay(); }
+  });
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 55) { show(dx < 0 ? i + 1 : i - 1); }
+  }, {passive: true});
+
+  var answered = 0, correct = 0;
+  var total = document.querySelectorAll('.q').length;
+  var score = document.getElementById('score');
+  [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+    var ans = parseInt(q.getAttribute('data-answer'), 10);
+    var why = q.getAttribute('data-why');
+    var opts = [].slice.call(q.querySelectorAll('.opt'));
+    var done = false;
+    opts.forEach(function(btn, k){
+      btn.addEventListener('click', function(){
+        if (done) return;
+        done = true;
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if (j === ans) o.classList.add('right');
+          if (j === k && k !== ans) o.classList.add('wrong');
+        });
+        var note = document.createElement('p');
+        note.className = 'why ' + (k === ans ? 'ok' : 'no');
+        note.textContent = (k === ans ? 'صح. ' : 'مش صح. ') + why;
+        q.appendChild(note);
+        answered++;
+        if (k === ans) correct++;
+        score.textContent = 'جاوبت ' + answered + ' من ' + total + '، وصح ' + correct + '.';
+      });
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    answered = 0; correct = 0;
+    score.textContent = 'جاوبت 0 من ' + total + '، وصح 0.';
+    [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(o){
+        o.disabled = false; o.classList.remove('right', 'wrong');
+      });
+      var w = q.querySelector('.why');
+      if (w) w.parentNode.removeChild(w);
+      q.setAttribute('data-done', '');
+    });
+    replay();
+  });
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isFinite(start) && start > 0 ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
