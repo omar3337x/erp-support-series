@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الاختبار اللي عدّى والفواتير اللي طلعت غلط · UAT</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0; --teal-line:#9dcfc8;
+  --indigo:#3b4cca; --indigo-soft:#eceefb;
+  --amber:#a85a06; --amber-soft:#fbf0e0; --amber-line:#e6cba0;
+  --red:#b3261e; --red-soft:#fbeae8;
+  --blue:#1d4ed8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#e9e7e2; color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:9px 16px 7px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+.count{font-size:12.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.track{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar{height:100%;width:10%;background:var(--teal);border-radius:2px;transition:width .35s ease}
+main{flex:1;padding:16px 16px 132px}
+.slide{display:none}
+.slide.active{display:block}
+.kicker{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin:0 0 2px}
+.kicker.n{color:var(--muted);font-weight:600;letter-spacing:0}
+h2{font-size:23px;line-height:1.4;margin:2px 0 2px;font-weight:800;letter-spacing:-.2px}
+.en{display:inline-block;direction:ltr;font-size:12.5px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+.lede{font-size:15.5px;margin:0 0 12px;color:#31363d}
+figure{margin:0 0 10px}
+svg{width:100%;height:auto;display:block;overflow:visible;max-width:540px;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+.take{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:12px 0 0}
+.take b{font-weight:700}
+.dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-top:9px}
+.add{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);vertical-align:middle;margin-inline-start:5px;font-weight:700;letter-spacing:.02em}
+details.gloss{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+details.gloss summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;list-style:none}
+details.gloss summary::-webkit-details-marker{display:none}
+details.gloss summary::before{content:"＋ ";font-weight:700}
+details.gloss[open] summary::before{content:"− "}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px;direction:ltr;text-align:right}
+details.gloss dd{margin:1px 0 0;color:#3a4048}
+.replay{margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.replay:active{background:var(--soft)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);z-index:30}
+.btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.3;cursor:default}
+/* ---------- animation engine ---------- */
+.slide .a{animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.3,1);animation-fill-mode:both;animation-play-state:paused;transform-box:view-box}
+.slide.go .a{animation-play-state:running}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,60)}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .slide .a{animation-duration:.001s!important;animation-delay:0s!important}
+}
+/* ---------- svg primitives ---------- */
+.box{fill:#fff;stroke:#c9ccd2;stroke-width:1.6}
+.box-soft{fill:var(--soft);stroke:#d5d7db;stroke-width:1.4}
+.chip{fill:#fff;stroke:var(--teal);stroke-width:1.6}
+.link{stroke:#c6c9cf;stroke-width:2;fill:none}
+.link-teal{stroke:var(--teal-line);stroke-width:2;fill:none}
+.link-dash{stroke:#c6c9cf;stroke-width:2;fill:none;stroke-dasharray:5 5}
+.t-mid{text-anchor:middle;dominant-baseline:middle}
+.t-end{text-anchor:end;dominant-baseline:middle}
+.t-rs{text-anchor:start;dominant-baseline:middle}
+.lbl{font-size:15px;font-weight:700;fill:var(--ink)}
+.lbl-sm{font-size:12px;fill:var(--muted)}
+.lbl-ar{font-size:13px;fill:var(--ink);font-weight:600}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:var(--ink);direction:ltr}
+.mono-s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted);direction:ltr}
+.tag{font-size:11.5px;font-weight:700;fill:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">ERP support · الحلقة 8</span>
+      <span class="count" id="count">1 / 12</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+  </header>
+  <main id="main"><style>
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;line-height:1.75;direction:ltr;text-align:left;overflow-x:auto;margin:10px 0 0;white-space:pre}
+.cmp{display:grid;gap:10px;margin:12px 0 0}
+.cmp.two{grid-template-columns:1fr 1fr}
+@media (max-width:540px){.cmp.two{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff}
+.card h4{margin:0 0 6px;font-size:14.5px;line-height:1.4}
+.card p{margin:0;font-size:13.5px;color:#3a4048;line-height:1.6}
+.card ul{margin:7px 0 0;padding-inline-start:17px;font-size:13.5px;color:#3a4048;line-height:1.65}
+.card li{margin:2px 0}
+.card .k{display:block;direction:ltr;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;color:var(--muted);margin:0 0 4px;letter-spacing:.02em}
+.card.teal{border-color:var(--teal-line);background:var(--teal-soft)}
+.card.red{border-color:#e6b3ad;background:var(--red-soft)}
+.card.amber{border-color:var(--amber-line);background:var(--amber-soft)}
+.quiz .q{border-top:1px solid var(--line);padding:16px 0 4px}
+.quiz .q:first-of-type{border-top:0;padding-top:4px}
+.q-text{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;font-weight:700;margin:0 0 10px;line-height:1.5}
+.q-num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;margin-top:2px}
+.opts{display:grid;gap:8px}
+.opt{text-align:right;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--soft)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#0f766e;background:#e6f2f0;color:#0b5f59;font-weight:700}
+.opt.wrong{border-color:#b3261e;background:#fbeae8;color:#8f1d17}
+.why{font-size:13.5px;margin:9px 0 0;padding:9px 11px;border-radius:10px;background:var(--soft);color:#3a4048;line-height:1.6}
+.why.ok{background:#e6f2f0;color:#0b5f59}
+.why.no{background:#fbeae8;color:#8f1d17}
+.score{font-size:14px;color:#3a4048;margin:18px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-weight:700}
+</style>
+<!-- ============ 1 · العنوان ============ -->
+<section class="slide" data-slide="1">
+  <p class="kicker n">الحلقة 8 · UAT</p>
+  <h2>الاختبار اللي عدّى والفواتير اللي طلعت غلط</h2>
+  <p class="en">UAT · scenarios · sign-off · hypercare</p>
+  <p class="lede">شركة اختبرت النظام شهر كامل قبل التشغيل. كل السيناريوهات عدّت، والتوقيعات اتاخدت. أول أسبوع بعد الـ go-live: 40 فاتورة ضريبية بترقيم غلط، وأرصدة افتتاحية مش مطابقة. الشرائح دي بتفكّك الاختبار اللي عدّى وهو مش مطمّن.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 150" role="img" aria-label="من الاختبار للتشغيل لأول أسبوع">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#c6c9cf"/></marker></defs>
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="26" width="108" height="56" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="114" y="46">UAT</text><text class="lbl-sm t-rs" x="114" y="66">عدّى</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="146" y="26" width="108" height="56" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="244" y="46">go-live</text><text class="lbl-sm t-rs" x="244" y="66">1 يوليو</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="276" y="26" width="108" height="56" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="46">أسبوع 1</text><text class="lbl-sm t-rs" x="374" y="66">40 فاتورة</text>
+      </g>
+      <path class="link a" d="M126 54 L142 54" style="animation-name:draw;animation-delay:.3s" marker-end="url(#ah)"/>
+      <path class="link a" d="M256 54 L272 54" style="animation-name:draw;animation-delay:.55s" marker-end="url(#ah)"/>
+      <text class="lbl-sm t-mid" x="200" y="112" style="fill:#6c7480">نفس النظام. نفس الناس. الفرق إن الشغل الحقيقي دخل.</text>
+    </svg>
+    <figcaption>الحلقة مش عن «إزاي تختبر»، عن إزاي تخلي الاختبار يقول الحقيقة قبل ما الشغل يقولها بعدين.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>الخلاصة:</b> «عدّى في الاختبار» مش معناها «هيشتغل في الشغل». المعنى ده بيتحدد قبل أول سيناريو، مش بعد آخر واحد.</span></div>
+</section>
+<!-- ============ 2 · QA و UAT ============ -->
+<section class="slide" data-slide="2">
+  <p class="kicker">قبل أي حاجة</p>
+  <h2>UAT بيسأل سؤال مختلف عن QA</h2>
+  <p class="en">QA vs UAT</p>
+  <p class="lede">الاتنين بيتقال عليهم «اختبار»، وعشان كده بيتخلطوا. الفرق مش في عدد الحالات ولا في الأداة، الفرق في السؤال اللي بيتسأل ومين اللي بيسأله.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">QA · quality assurance</span>
+      <h4>«السيستم بيعمل اللي مكتوب؟»</h4>
+      <ul>
+        <li>بيختبر الكود والوظايف</li>
+        <li>اللي بيسأل: فريق التنفيذ</li>
+        <li>بيشتغل على شاشات وأزرار</li>
+        <li>بيعدّي لما المكتوب يشتغل</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <span class="k">UAT · user acceptance testing</span>
+      <h4>«الناس تقدر تخلّص شغلها؟»</h4>
+      <ul>
+        <li>بيختبر العملية من أولها لآخرها</li>
+        <li>اللي بيسأل: صاحب الشغل نفسه</li>
+        <li>بيشتغل ببيانات وأدوار حقيقية</li>
+        <li>بيعدّي لما الشغل يمشي من غير لف</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>علامة إن الـ UAT مش موجود:</b> نفس الشخص هو اللي بيختبر وهو اللي كتب الكود. ساعتها بيختبر فهمه هو، مش فهم الشغل.</span></div>
+</section>
+<!-- ============ 3 · الأدوار ============ -->
+<section class="slide" data-slide="3">
+  <p class="kicker">الأدوار</p>
+  <h2>أربع أدوار، ولو واحد ناقص الاختبار بيتلخبط</h2>
+  <p class="en">roles in UAT</p>
+  <p class="lede">الـ UAT مش «اليوزرز يجربوا ويقولوا رأيهم». فيه شغل إداري حواليه، ولو مش متوزّع، النتيجة بتتكتب في واتساب وبتضيع.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">process owner</span>
+      <h4>صاحب العملية</h4>
+      <p>اللي بيقول «الشغل ده بيمشي كده». بيعتمد إن السيناريو صح، وهو اللي بيوقّع في الآخر.</p>
+    </div>
+    <div class="card">
+      <span class="k">tester</span>
+      <h4>اللي بينفّذ</h4>
+      <p>يوزر من الشغل نفسه، مش من فريق المشروع. بيمشي السيناريو ويسجّل النتيجة زي ما حصلت.</p>
+    </div>
+    <div class="card">
+      <span class="k">scribe</span>
+      <h4>اللي بيسجّل</h4>
+      <p>بيكتب كل ملاحظة برقمها ووقتها والشاشة اللي فيها. من غير ده، الملاحظة بتبقى «النظام فيه مشكلة».</p>
+    </div>
+    <div class="card">
+      <span class="k">coordinator</span>
+      <h4>اللي بيمشي الجدول</h4>
+      <p>بيوزّع السيناريوهات على الأيام، وبيتابع المفتوح، وبيتصعّد اللي واقف. مش بيحلّ هو.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>العدد:</b> تلات يوزرز حقيقيين أحسن من عشرة من فريق المشروع. اللي بيدور في السيستم كل يوم هو اللي بيلاقي المشكلة.</span></div>
+</section>
+<!-- ============ 4 · من المتطلب للسيناريو ============ -->
+<section class="slide" data-slide="4">
+  <p class="kicker">التحويل</p>
+  <h2>المتطلب بيبقى سيناريو لما يبقى ليه نتيجة متوقعة</h2>
+  <p class="en">requirement → scenario</p>
+  <p class="lede">«موافقة على أوامر الشراء الكبيرة» جملة مش سيناريو. السيناريو بيقول: مين بيعمل إيه، بإيه، وإيه المفروض يحصل. من غير السطر الأخير ده، مفيش اختبار، فيه رأي.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 292" role="img" aria-label="من المتطلب للسيناريو للنتيجة">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="8" width="368" height="44" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="30">REQ-07 · موافقة على أمر شراء فوق 50 ألف</text>
+      </g>
+      <path class="link a" d="M200 52 L200 66" style="animation-name:draw;animation-delay:.3s" marker-end="url(#ah)"/>
+      <g class="a" style="animation-name:rise;animation-delay:0.40s">
+<rect x="16" y="66" width="368" height="78" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="86">السيناريو</text><text class="mono t-rs" x="26" y="106">1) PO 60,000 EGP · supplier A</text><text class="mono t-rs" x="26" y="124">2) submit for approval</text><text class="lbl-sm t-rs" x="374" y="106">خطوات بالترتيب</text><text class="lbl-sm t-rs" x="374" y="124">بمستخدم وأرقام حقيقية</text>
+      </g>
+      <path class="link a" d="M200 144 L200 158" style="animation-name:draw;animation-delay:.65s" marker-end="url(#ah)"/>
+      <g class="a" style="animation-name:rise;animation-delay:0.75s">
+<rect x="16" y="158" width="368" height="44" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="180">المتوقع: الحالة تبقى Pending Approval، والترحيل يترفض</text>
+      </g>
+      <path class="link a" d="M200 202 L200 216" style="animation-name:draw;animation-delay:1s" marker-end="url(#ah)"/>
+      <g class="a" style="animation-name:rise;animation-delay:1.10s">
+<rect x="16" y="216" width="368" height="44" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="238">الفِعلي: اترحّل من غير موافقة ← ده defect</text>
+      </g>
+      <text class="lbl-sm t-mid" x="200" y="282" style="fill:#6c7480">السطرين اللي تحت هما الاختبار. اللي فوق مجرد وصف.</text>
+    </svg>
+    <figcaption>اكتب المتوقع قبل ما تنفّذ. لو كتبته بعد النتيجة، هتكتب اللي شفته.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>الحد الأدنى للسيناريو:</b> بيانات داخلة، خطوات، نتيجة متوقعة، ومين صاحب العملية اللي وافق إن المتوقع ده صح.</span></div>
+</section>
+<!-- ============ 5 · البيانات ============ -->
+<section class="slide" data-slide="5">
+  <p class="kicker">البيانات</p>
+  <h2>بيانات نضيفة بتخفي المشكلة</h2>
+  <p class="en">test data</p>
+  <p class="lede">الـ UAT بيعدّي على بيانات تجريبية نضيفة، وبعدين يقع على بيانات العميل. المشاكل مش في الشاشات، المشاكل في الحاجات اللي البيانات النضيفة مش فيها.</p>
+
+  <div class="cmp two">
+    <div class="card amber">
+      <span class="k">demo data</span>
+      <h4>بيانات نظيفة</h4>
+      <ul>
+        <li>10 أصناف، كلهم فريدين</li>
+        <li>مفيش أرصدة قديمة</li>
+        <li>مستخدم واحد لكل دور</li>
+        <li>مفيش أسماء طويلة ولا رموز غريبة</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <span class="k">masked copy of live</span>
+      <h4>نسخة من بيانات العميل</h4>
+      <ul>
+        <li>أصناف مكررة بأسماء متقاربة</li>
+        <li>أرصدة افتتاحية وعملات مختلفة</li>
+        <li>صلاحيات متداخلة من سنين</li>
+        <li>أرقام ضريبية وحقول ناقصة</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>القاعدة:</b> اختبر على نسخة من بيانات العميل، متقنّعة ومنسوخة في بيئة مستقلة. البيانات النضيفة تصلح للعرض، مش للاختبار.</span></div>
+</section>
+<!-- ============ 6 · شروط الدخول والخروج ============ -->
+<section class="slide" data-slide="6">
+  <p class="kicker">الحدود</p>
+  <h2>إمتى تبدأ، وإمتى تخلص</h2>
+  <p class="en">entry &amp; exit criteria</p>
+  <p class="lede">أكبر سبب إن الـ UAT بيسحب شهور: مفيش اتفاق على اللحظة اللي بيخلص فيها. اللحظتين دول بيتكتبوا قبل ما يبدأ، ويتوافق عليهم مع صاحب العملية.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">entry</span>
+      <h4>تبدأ لما</h4>
+      <ul>
+        <li>الـ build متثبّت ومحدش بيغيّره</li>
+        <li>السيناريوهات مكتوبة ومتوافق عليها</li>
+        <li>بيانات ونسخة جاهزة في بيئة مستقلة</li>
+        <li>اليوزرز فاضيين فعلاً في الجدول</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <span class="k">exit</span>
+      <h4>تخلص لما</h4>
+      <ul>
+        <li>كل السيناريوهات الحرجة عدّت</li>
+        <li>مفيش S1 أو S2 مفتوح</li>
+        <li>الباقي مكتوب بتاريخ وقرار</li>
+        <li>التوقيعات اتاخدت من أصحاب العمليات</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>من غير شرط خروج:</b> الاختبار بيخلص لما الناس تزهق، والتاريخ بيتحرّك مرة ورا مرة، واللي بيوقّع بيوقّع على مجهول.</span></div>
+</section>
+<!-- ============ 7 · السلبية والحدود ============ -->
+<section class="slide" data-slide="7">
+  <p class="kicker">الأنواع</p>
+  <h2>الأخطاء بتطلع من الحالات اللي محدش كتبها</h2>
+  <p class="en">negative · boundary · volume</p>
+  <p class="lede">السيناريو العادي (اللي بيمشي صح) هو أقل حاجة تختبرها، وكل الناس بتكتبه. المشاكل بتطلع في التلاتة اللي تحت.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 210" role="img" aria-label="ثلاثة أنواع من الحالات">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="8" width="368" height="58" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="28">الحالة السلبية · negative</text><text class="lbl-sm t-rs" x="374" y="50">حاجة المفروض تترفض: فاتورة بكمية سالبة</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="16" y="74" width="368" height="58" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="94">الحد · boundary</text><text class="lbl-sm t-rs" x="374" y="116">بالظبط على الحد: خصم 50% والحد 50%</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="16" y="140" width="368" height="58" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="160">الحجم · volume</text><text class="lbl-sm t-rs" x="374" y="182">500 سطر في فاتورة واحدة، والترحيل مرة واحدة</text>
+      </g>
+    </svg>
+    <figcaption>كل نوع من دول بيكشف طبقة مختلفة: الأول المنطق، التاني الشرط، التالت الأداء والقيود.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>في الـ UAT:</b> سيناريو عادي + سيناريو سلبي + واحد على الحد، لكل عملية حرجة. الباقي بيتغطّى في QA.</span></div>
+</section>
+<!-- ============ 8 · التصنيف ============ -->
+<section class="slide" data-slide="8">
+  <p class="kicker">التصنيف</p>
+  <h2>تلات حاجات مختلفة بتتكتب كلها «مشكلة»</h2>
+  <p class="en">bug · change request · training</p>
+  <p class="lede">أول ما حد يقول «ده مش شغال»، فيه تلات تفسيرات. لو خلطتهم، كل حاجة بتبقى bug، والـ timeline بيطير بلا سبب.</p>
+
+  <div class="cmp">
+    <div class="card red">
+      <span class="k">bug</span>
+      <h4>المكتوب مش شغال</h4>
+      <p>النظام المفروض يعمل حاجة والمتفق عليه إنها موجودة، ومش بيعملها. دي بترجع للمطوّر وبتتعاد.</p>
+    </div>
+    <div class="card amber">
+      <span class="k">change request</span>
+      <h4>المكتوب غلط أو ناقص</h4>
+      <p>النظام شغال زي ما اتّفق، بس الاتفاق نفسه مش كفاية. دي قرار وتكلفة وجدول، مش إصلاح.</p>
+    </div>
+    <div class="card">
+      <span class="k">training / data</span>
+      <h4>السيستم صح والناس مش واخدة بالها</h4>
+      <p>خطوة ناسية، صلاحية ناقصة، أو بيانات غلط من الأول. بتتحل بتدريب أو تصحيح بيانات، مش بكود.</p>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>سؤال يفصل بسرعة:</b> لو رجّعت الورقة اللي فيها المتطلب، هل فيه سطر بيقول إن ده المفروض يحصل؟ لو مفيش، ده change مش bug.</span></div>
+</section>
+<!-- ============ 9 · دورة الـ defect ============ -->
+<section class="slide" data-slide="9">
+  <p class="kicker">الدورة</p>
+  <h2>من الملاحظة للإغلاق، خمس خطوات ومالك لكل واحدة</h2>
+  <p class="en">defect lifecycle</p>
+  <p class="lede">الملاحظة اللي مالهاش مالك ورقم بتضيع. الدورة دي بسيطة، والفايدة منها إن كل خطوة فيها سؤال واحد بيتجاوب.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 258" role="img" aria-label="دورة عيب من التسجيل للإغلاق">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="21" y="14" width="110" height="48" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="76" y="32">تسجيل</text><text class="mono-s t-mid" x="76" y="50">DEF-12</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.30s">
+<rect x="145" y="14" width="110" height="48" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="200" y="32">تصنيف</text><text class="mono-s t-mid" x="200" y="50">severity</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.50s">
+<rect x="269" y="14" width="110" height="48" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="324" y="32">إصلاح</text><text class="mono-s t-mid" x="324" y="50">fix</text>
+      </g>
+      <path class="link a" d="M133 38 L143 38" style="animation-name:draw;animation-delay:.25s" marker-end="url(#ah)"/>
+      <path class="link a" d="M257 38 L267 38" style="animation-name:draw;animation-delay:.45s" marker-end="url(#ah)"/>
+      <g class="a" style="animation-name:rise;animation-delay:0.70s">
+<rect x="145" y="98" width="110" height="48" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-mid" x="200" y="116">إعادة</text><text class="mono-s t-mid" x="200" y="134">retest</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.90s">
+<rect x="21" y="98" width="110" height="48" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-ar t-mid" x="76" y="116">إغلاق</text><text class="mono-s t-mid" x="76" y="134">close</text>
+      </g>
+      <path class="link a" d="M324 62 C324 86 200 78 200 96" style="animation-name:draw;animation-delay:.8s" marker-end="url(#ah)"/>
+      <path class="link a" d="M143 122 L133 122" style="animation-name:draw;animation-delay:1s" marker-end="url(#ah)"/>
+      <text class="lbl-sm t-rs" x="374" y="172">مين بيملك كل خطوة</text>
+      <text class="lbl-sm t-rs" x="374" y="192" style="fill:#3a4048">تسجيل: اليوزر · تصنيف: قائد الشغل · إصلاح: المطوّر</text>
+      <text class="lbl-sm t-rs" x="374" y="212" style="fill:#3a4048">إعادة: نفس اليوزر اللي لقطه · إغلاق: صاحب العملية</text>
+      <text class="lbl-sm t-mid" x="200" y="242" style="fill:#6c7480">نفس البيانات، نفس المستخدم، وإلا الإعادة مش إعادة.</text>
+    </svg>
+    <figcaption>لو الإعادة اتعملت على بيانات تانية أو مستخدم تاني، العيب بيرجع تاني بعد الـ go-live.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>الـ severity:</b> S1 الشغل واقف · S2 مفيش طريقة تكمّل · S3 بتعدّي بوجع · S4 شكل. الـ UAT بيتقفل بشرط مفيش S1 ولا S2.</span></div>
+</section>
+<!-- ============ 10 · التوقيع ============ -->
+<section class="slide" data-slide="10">
+  <p class="kicker">التوقيع</p>
+  <h2>بتوقّع على إيه بالظبط</h2>
+  <p class="en">sign-off</p>
+  <p class="lede">التوقيع مش شهادة إن كل حاجة تمام. التوقيع معناه: عارفين إيه اللي عدّى، عارفين إيه اللي فاضل، وموافقين نمشي بالشكل ده.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 200" role="img" aria-label="محتوى ورقة التوقيع">
+      <g class="a" style="animation-name:rise;animation-delay:0.10s">
+<rect x="16" y="12" width="368" height="52" rx="10" fill="#e6f2f0" stroke="#0f766e" stroke-width="2"/><text class="lbl-ar t-rs" x="374" y="32">السيناريوهات اللي عدّت</text><text class="lbl-sm t-rs" x="374" y="52">بأرقامها وتواريخها، مش «كله تمام»</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.35s">
+<rect x="16" y="74" width="368" height="52" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="94">اللي فاضل مفتوح</text><text class="lbl-sm t-rs" x="374" y="114">كل بند بتاريخ متوقع وقرار: نستنى ولا نشتغل بالـ workaround</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:0.60s">
+<rect x="16" y="136" width="368" height="52" rx="10" fill="#fff" stroke="#c9ccd2" stroke-width="1.6"/><text class="lbl-ar t-rs" x="374" y="156">اللي اتغيّر عن الاتفاق</text><text class="lbl-sm t-rs" x="374" y="176">أي سيناريو اتشال أو اتأجل، وليه</text>
+      </g>
+    </svg>
+    <figcaption>ورقة توقيع من غير التلاتة دول مش توقيع، ده تأجيل للمسؤولية.</figcaption>
+  </figure>
+
+  <div class="take"><span class="dot"></span><span><b>علامة إن الـ UAT مش مطمّن:</b> اللي بيوقّع حد من فريق المشروع، مش صاحب العملية اللي هيتعامل مع السيستم كل يوم.</span></div>
+</section>
+<!-- ============ 11 · hypercare ============ -->
+<section class="slide" data-slide="11">
+  <p class="kicker">بعد التشغيل</p>
+  <h2>أول أسبوعين هما الـ UAT الحقيقي</h2>
+  <p class="en">hypercare</p>
+  <p class="lede">مهما اختبرت، أول أسبوعين بيطلعوا حاجات محدش شافها. الفرق بين شركة بتعدّي الفترة دي بهدوء وشركة بتتخبط، إن الأولى جهّزت لها ناس قبل الـ go-live.</p>
+
+  <div class="cmp two">
+    <div class="card">
+      <span class="k">before go-live</span>
+      <h4>جهّز</h4>
+      <ul>
+        <li>غرفة أو قناة واحدة للمشاكل</li>
+        <li>رقم واحد يعرفه كل يوزر</li>
+        <li>اجتماع 15 دقيقة كل صبح</li>
+        <li>خطة رجوع مكتوبة ومتجرّبة</li>
+      </ul>
+    </div>
+    <div class="card teal">
+      <span class="k">first 14 days</span>
+      <h4>تابع</h4>
+      <ul>
+        <li>عدد التذاكر في اليوم، وترندها</li>
+        <li>أطول تذكرة مفتوحة، ومين شايلها</li>
+        <li>الشغل اللي بيتم بـ workaround</li>
+        <li>قرار يومي: نكمل ولا نرجّع</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="take"><span class="dot"></span><span><b>الفرق بين hypercare والـ support العادي:</b> في الأول في سلطة وقرار سريع، وفي التاني في تذكرة بتمشي في طابور.</span></div>
+</section>
+<!-- ============ 12 · اختبر نفسك ============ -->
+<section class="slide" data-slide="12">
+  <p class="kicker">اختبر نفسك</p>
+  <h2>8 أسئلة على اللي شفته</h2>
+  <p class="en">self-check</p>
+  <p class="lede">كل سؤال ليه إجابة واحدة صح. أول ما تختار، هتعرف صح ولا غلط وليه.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-answer="1" data-why="QA بيسأل عن الكود، UAT بيسأل عن الشغل. الاتنين مهمين، ومحدش فيهم بيغطّي التاني.">
+      <p class="q-text"><span class="q-num">1</span><span>UAT بيسأل سؤال مختلف عن QA. إيه السؤال؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">الكود مكتوب صح ومفيش أخطاء؟</button>
+        <button class="opt" type="button">الناس تقدر تخلّص شغلها بالسيستم؟</button>
+        <button class="opt" type="button">الأداء كويس تحت الضغط؟</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="اللي بيدور في السيستم كل يوم هو اللي بيلاقي المشكلة. فريق التنفيذ بيعرف السيستم، بس مش بيعرف الشغل.">
+      <p class="q-text"><span class="q-num">2</span><span>مين أحسن واحد يكون tester في UAT؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">واحد من فريق التنفيذ عشان يعرف السيستم</button>
+        <button class="opt" type="button">يوزر من الشغل نفسه بيعمل الشغل ده كل يوم</button>
+        <button class="opt" type="button">مدير المشروع عشان يتابع</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="النتيجة المتوقعة المكتوبة قبل التنفيذ هي الاختبار. لو كتبتها بعده، بتبقى وصف للي حصل.">
+      <p class="q-text"><span class="q-num">3</span><span>قبل تنفيذ أي سيناريو، لازم يكون فيه إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">screenshot من الشاشة</button>
+        <button class="opt" type="button">نتيجة متوقعة مكتوبة قبل التنفيذ</button>
+        <button class="opt" type="button">تذكرة مفتوحة في الجيرا</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="المشاكل غالباً في البيانات مش في الشاشات. البيانات النظيفة تصلح للعرض، مش للاختبار.">
+      <p class="q-text"><span class="q-num">4</span><span>ليه بنختبر على نسخة من بيانات العميل مش بيانات نظيفة؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">عشان أسرع في التحميل</button>
+        <button class="opt" type="button">عشان الأصناف المكررة والأرصدة القديمة والصلاحيات المتداخلة بتظهر مشاكل مش ظاهرة في بيانات نظيفة</button>
+        <button class="opt" type="button">عشان الشكل يبقى حقيقي في العرض</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="السيستم شغال زي ما اتّفق. المشكلة إن الاتفاق نفسه ناقص، وده قرار وتكلفة، مش إصلاح كود.">
+      <p class="q-text"><span class="q-num">5</span><span>اليوزر قال «الخصم 50% مش بيطلع». طلع إن الشغل بياخد خصم واحد بس والعميل عايز اتنين. ده إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">bug · المفروض تشتغل ومش شغالة</button>
+        <button class="opt" type="button">change request · المكتوب مش كفاية</button>
+        <button class="opt" type="button">training · اليوزر مش عارف الخطوة</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="شرط الخروج لازم يكون حالة قابلة للتحقق، مش تاريخ ولا إحساس. من غيره الاختبار بيخلص لما الناس تزهق.">
+      <p class="q-text"><span class="q-num">6</span><span>أحسن صياغة لشرط الخروج من الـ UAT؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">الفريق قال خلصنا والوقت جاب آخره</button>
+        <button class="opt" type="button">كل السيناريوهات الحرجة عدّت، ومفيش S1 ولا S2 مفتوح، والتوقيعات اتاخدت</button>
+        <button class="opt" type="button">التاريخ المتفق عليه وصل</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="السيناريو العادي كل الناس بتكتبه وبيعدّي. الأخطاء بتطلع في اللي المفروض يترفض، واللي على الحد بالظبط، واللي بحجم كبير.">
+      <p class="q-text"><span class="q-num">7</span><span>أكتر حتة بتطلع منها الأخطاء في الـ UAT؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">السيناريو العادي اللي بيمشي صح</button>
+        <button class="opt" type="button">الحالات السلبية والحدود والحجم الكبير</button>
+        <button class="opt" type="button">الشاشة الرئيسية واللوجين</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="hypercare هي الفترة اللي بعد التشغيل اللي فيها ناس وسلطة قرار، عشان الحاجات اللي بتطلع أول أسبوعين تتحل بسرعة.">
+      <p class="q-text"><span class="q-num">8</span><span>hypercare معناه إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">فترة دعم مكثّفة بأول فترة بعد الـ go-live، بقرار سريع</button>
+        <button class="opt" type="button">تدريب اليوزرز على السيستم الجديد</button>
+        <button class="opt" type="button">نسخة احتياطية من قاعدة البيانات</button>
+      </div>
+    </div>
+    <p class="score" id="score">جاوبت 0 من 8، وصح 0.</p>
+    <button class="replay" type="button" id="reset">↻ من الأول</button>
+  </div>
+</section>
+  </main>
+  <nav class="nav">
+    <button class="btn" type="button" id="prev">اللي قبله</button>
+    <button class="btn primary" type="button" id="next">اللي بعده</button>
+  </nav>
+</div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var count = document.getElementById('count');
+  var bar = document.getElementById('bar');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('active', k === i);
+      s.classList.remove('go');
+    });
+    var s = slides[i];
+    void s.offsetWidth;
+    s.classList.add('go');
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    window.scrollTo(0, 0);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function replay(){
+    var s = slides[i];
+    s.classList.remove('go');
+    void s.offsetWidth;
+    s.classList.add('go');
+  }
+
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  [].slice.call(document.querySelectorAll('[data-replay]')).forEach(function(b){
+    b.addEventListener('click', replay);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') { show(i + 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') { show(i - 1); }
+    else if (e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'r' || e.key === 'R') { replay(); }
+  });
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 55) { show(dx < 0 ? i + 1 : i - 1); }
+  }, {passive: true});
+
+  var answered = 0, correct = 0;
+  var total = document.querySelectorAll('.q').length;
+  var score = document.getElementById('score');
+  [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+    var ans = parseInt(q.getAttribute('data-answer'), 10);
+    var why = q.getAttribute('data-why');
+    var opts = [].slice.call(q.querySelectorAll('.opt'));
+    var done = false;
+    opts.forEach(function(btn, k){
+      btn.addEventListener('click', function(){
+        if (done) return;
+        done = true;
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if (j === ans) o.classList.add('right');
+          if (j === k && k !== ans) o.classList.add('wrong');
+        });
+        var note = document.createElement('p');
+        note.className = 'why ' + (k === ans ? 'ok' : 'no');
+        note.textContent = (k === ans ? 'صح. ' : 'مش صح. ') + why;
+        q.appendChild(note);
+        answered++;
+        if (k === ans) correct++;
+        score.textContent = 'جاوبت ' + answered + ' من ' + total + '، وصح ' + correct + '.';
+      });
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    answered = 0; correct = 0;
+    score.textContent = 'جاوبت 0 من ' + total + '، وصح 0.';
+    [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(o){
+        o.disabled = false; o.classList.remove('right', 'wrong');
+      });
+      var w = q.querySelector('.why');
+      if (w) w.parentNode.removeChild(w);
+      q.setAttribute('data-done', '');
+    });
+    replay();
+  });
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isFinite(start) && start > 0 ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
