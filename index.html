@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ERP support · سلسلة شرح مصوّرة</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0;
+  --amber:#a85a06; --amber-soft:#fbf0e0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e7e2;color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.65;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;min-height:100vh;background:var(--card);padding:0 0 40px}
+header{padding:34px 22px 22px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff, #faf9f6)}
+h1{font-size:27px;line-height:1.35;margin:0 0 8px;font-weight:800;letter-spacing:-.3px}
+.sub{font-size:13px;color:var(--teal);letter-spacing:.08em;font-weight:700;margin:0 0 12px}
+.intro{margin:0;font-size:15px;color:#31363d}
+.intro b{font-weight:700}
+.how{margin:16px 0 0;display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-size:12.5px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:#3a4048}
+.list{padding:8px 14px 0}
+.row{display:flex;gap:13px;align-items:flex-start;padding:16px 8px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+a.row:active{background:var(--soft)}
+a.row:hover{background:#fcfbf9}
+.num{flex:0 0 auto;width:30px;height:30px;border-radius:9px;background:var(--soft);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:800;color:var(--muted);
+  direction:ltr;font-variant-numeric:tabular-nums;margin-top:2px}
+.ready .num{background:var(--teal-soft);border-color:#9dcfc8;color:var(--teal)}
+.body{flex:1;min-width:0}
+.t{font-size:16.5px;font-weight:800;margin:0 0 3px;line-height:1.45}
+.t .en{font-weight:600;font-size:13px;color:var(--muted);direction:ltr;display:inline-block;margin-inline-start:6px}
+.d{font-size:14px;color:#4a5057;margin:0}
+.badge{flex:0 0 auto;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:7px;margin-top:3px;white-space:nowrap}
+.b-ready{background:var(--teal-soft);color:var(--teal);border:1px solid #9dcfc8}
+.b-soon{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.soon{opacity:.72}
+footer{padding:22px 22px 0;font-size:13px;color:var(--muted);line-height:1.7}
+footer code{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 6px;direction:ltr;display:inline-block;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="sub">ERP SUPPORT · سلسلة شرح مصوّرة</p>
+    <h1>الطبقة اللي بعد شغل التذاكر</h1>
+    <p class="intro">عشر حلقات، كل واحدة صفحة لوحدها. كل حلقة بتمشي بمثال واحد من أولها لآخرها، وبتقول <b>ليه</b> الحاجة موجودة قبل اسمها. المصطلحات التقنية إنجليزي زي ما هي في الشغل.</p>
+    <div class="how">
+      <span class="pill">مثال واحد لكل حلقة</span>
+      <span class="pill">رسومات مش كلام</span>
+      <span class="pill">quiz في الآخر</span>
+    </div>
+  </header>
+
+  <div class="list">
+    <a class="row ready" href="ep01.html">
+      <span class="num">01</span>
+      <span class="body">
+        <p class="t">Multi-currency و period close <span class="en">revaluation · accruals · closing</span></p>
+        <p class="d">فاتورة بالدولار اتأخر دفعها شهرين: إعادة التقييم، الفرق المحقق وغير المحقق، الاستحقاقات، والقفل.</p>
+      </span>
+      <span class="badge b-ready">جاهزة</span>
+    </a>
+
+    <div class="row soon">
+      <span class="num">02</span>
+      <span class="body">
+        <p class="t">Subledger vs GL <span class="en">reconciliation</span></p>
+        <p class="d">ليه ميزان المراجعة موزون والـ aging مش موزون، وإزاي تتبع رصيد حساب لحد المصدر.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">03</span>
+      <span class="body">
+        <p class="t">Costing <span class="en">standard cost · WIP · landed cost</span></p>
+        <p class="d">إزاي تكلفة الصنف بتتكوّن، وانحرافات التكلفة، والـ negative inventory.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">04</span>
+      <span class="body">
+        <p class="t">Integration <span class="en">API · idempotency · ZATCA</span></p>
+        <p class="d">من الـ payload لحد الـ record، و ZATCA كحالة كاملة من الـ XML للـ QR.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">05</span>
+      <span class="body">
+        <p class="t">Data migration <span class="en">staging · reconciliation · cutover</span></p>
+        <p class="d">من الإكسل للسيستم، وليه الاستيراد بينزل ناقص، وإزاي تعيد التشغيل بأمان.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">06</span>
+      <span class="body">
+        <p class="t">Performance triage <span class="en">execution plan · indexes · locks</span></p>
+        <p class="d">ليه الشاشة بطيئة، وإمتى المشكلة في الكويري وإمتى في القفل.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">07</span>
+      <span class="body">
+        <p class="t">Requirements و gap analysis <span class="en">fit-gap · FSD</span></p>
+        <p class="d">من كلام اليوزر لورقة مواصفات، وإزاي تفرّق بين طلب وحل.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">08</span>
+      <span class="body">
+        <p class="t">UAT صح <span class="en">scenarios · sign-off · hypercare</span></p>
+        <p class="d">سيناريوهات وبيانات وتسليم، وأول أسبوعين بعد الـ go-live.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">09</span>
+      <span class="body">
+        <p class="t">الصلاحيات والـ controls <span class="en">roles · SoD · audit trail</span></p>
+        <p class="d">ليه المستخدم مش شايف الشاشة، وليه المدقق بيسأل عن فصل المهام.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+
+    <div class="row soon">
+      <span class="num">10</span>
+      <span class="body">
+        <p class="t">Retail و POS بعمق <span class="en">offline · shifts · cash</span></p>
+        <p class="d">الوضع الأوفلاين، الشفتات، مطابقة الكاش، المرتجعات، والـ VAT على الخصم.</p>
+      </span>
+      <span class="badge b-soon">لسه</span>
+    </div>
+  </div>
+
+  <footer>
+    الحلقات بتتفتح على الموبايل عادي: اسحب بإيدك، أو استخدم الأسهم. كل حلقة صفحة HTML لوحدها في الريبو (<code>ep01.html</code> … <code>ep10.html</code>)، ودي الصفحة الرئيسية.
+  </footer>
+</div>
+</body>
+</html>

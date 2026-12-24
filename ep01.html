@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>إزاي الـ Byte بيوصل من جهازك للـ Server · شرح مصوّر</title>
+<style>
+:root{
+  --ink:#14161a; --muted:#6c7480; --line:#e3e4e8; --soft:#f7f6f3; --card:#fff;
+  --teal:#0f766e; --teal-soft:#e6f2f0; --teal-line:#9dcfc8;
+  --indigo:#3b4cca; --indigo-soft:#eceefb;
+  --amber:#a85a06; --amber-soft:#fbf0e0; --amber-line:#e6cba0;
+  --red:#b3261e; --red-soft:#fbeae8;
+  --blue:#1d4ed8;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:#e9e7e2; color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px; line-height:1.65;
+}
+.app{max-width:760px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--card);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line);padding:9px 16px 7px}
+.top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{font-size:12.5px;color:var(--muted);letter-spacing:.01em}
+.count{font-size:12.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.track{height:3px;background:var(--line);border-radius:2px;margin-top:7px;overflow:hidden}
+.bar{height:100%;width:10%;background:var(--teal);border-radius:2px;transition:width .35s ease}
+main{flex:1;padding:16px 16px 132px}
+.slide{display:none}
+.slide.active{display:block}
+.kicker{font-size:12px;letter-spacing:.06em;color:var(--teal);font-weight:700;margin:0 0 2px}
+.kicker.n{color:var(--muted);font-weight:600;letter-spacing:0}
+h2{font-size:23px;line-height:1.4;margin:2px 0 2px;font-weight:800;letter-spacing:-.2px}
+.en{display:inline-block;direction:ltr;font-size:12.5px;color:var(--muted);letter-spacing:.05em;margin-bottom:8px}
+.lede{font-size:15.5px;margin:0 0 12px;color:#31363d}
+figure{margin:0 0 10px}
+svg{width:100%;height:auto;display:block;overflow:visible;max-width:540px;margin:0 auto}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:6px}
+.take{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;margin:12px 0 0}
+.take b{font-weight:700}
+.dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--teal);margin-top:9px}
+.add{display:inline-block;font-size:10.5px;line-height:1;padding:3px 6px;border-radius:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);vertical-align:middle;margin-inline-start:5px;font-weight:700;letter-spacing:.02em}
+details.gloss{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+details.gloss summary{cursor:pointer;color:var(--teal);font-weight:600;font-size:14px;list-style:none}
+details.gloss summary::-webkit-details-marker{display:none}
+details.gloss summary::before{content:"＋ ";font-weight:700}
+details.gloss[open] summary::before{content:"− "}
+details.gloss dl{margin:8px 0 0}
+details.gloss dt{font-weight:700;margin-top:8px;direction:ltr;text-align:right}
+details.gloss dd{margin:1px 0 0;color:#3a4048}
+.replay{margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.replay:active{background:var(--soft)}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:760px;display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.98);border-top:1px solid var(--line);z-index:30}
+.btn{flex:1;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:12px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.3;cursor:default}
+/* ---------- animation engine ---------- */
+.slide .a{animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.3,1);animation-fill-mode:both;animation-play-state:paused;transform-box:view-box}
+.slide.go .a{animation-play-state:running}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}70%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:var(--len,60)}to{stroke-dashoffset:0}}
+@keyframes pulse{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes flash{0%{opacity:0}35%{opacity:.9}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .slide .a{animation-duration:.001s!important;animation-delay:0s!important}
+}
+/* ---------- svg primitives ---------- */
+.box{fill:#fff;stroke:#c9ccd2;stroke-width:1.6}
+.box-soft{fill:var(--soft);stroke:#d5d7db;stroke-width:1.4}
+.chip{fill:#fff;stroke:var(--teal);stroke-width:1.6}
+.link{stroke:#c6c9cf;stroke-width:2;fill:none}
+.link-teal{stroke:var(--teal-line);stroke-width:2;fill:none}
+.link-dash{stroke:#c6c9cf;stroke-width:2;fill:none;stroke-dasharray:5 5}
+.t-mid{text-anchor:middle;dominant-baseline:middle}
+.t-end{text-anchor:end;dominant-baseline:middle}
+.t-rs{text-anchor:start;dominant-baseline:middle}
+.lbl{font-size:15px;font-weight:700;fill:var(--ink)}
+.lbl-sm{font-size:12px;fill:var(--muted)}
+.lbl-ar{font-size:13px;fill:var(--ink);font-weight:600}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:12.5px;fill:var(--ink);direction:ltr}
+.mono-s{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;fill:var(--muted);direction:ltr}
+.tag{font-size:11.5px;font-weight:700;fill:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">ERP support · الحلقة 1</span>
+      <span class="count" id="count">1 / 12</span>
+    </div>
+    <div class="track"><div class="bar" id="bar"></div></div>
+  </header>
+  <main id="main"><style>
+@keyframes travel{from{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(var(--tx,0px),var(--ty,0px));opacity:1}}
+@keyframes vanish{0%{opacity:1}100%{opacity:0}}
+</style>
+
+<!-- ============ 1 · العنوان ============ -->
+<section class="slide" data-slide="1">
+  <p class="kicker n">الحلقة 1 · قفل الشهر</p>
+  <h2>فاتورة اتأخر دفعها شهرين</h2>
+  <p class="en">multi-currency &amp; period close</p>
+  <p class="lede">شركة بتستورد قطع غيار. يوم 3 فبراير وصلت فاتورة من المورد بـ 10,000 دولار. الدفع اتعمل يوم 5 أبريل، بسعر تاني خالص. الشرائح الجاية بتمشي ورا الفاتورة دي من أول ما دخلت النظام لحد ما شهر فبراير اتقفل.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 190" role="img" aria-label="خط زمني: الفاتورة 3 فبراير، القفل 28 فبراير، الدفع 5 أبريل">
+      <line class="a" x1="40" y1="96" x2="360" y2="96" stroke="#d5d7db" stroke-width="2" stroke-dasharray="330" stroke-dashoffset="330" style="animation-name:draw;animation-delay:.1s;--len:330"/>
+      <g class="a" style="animation-name:pop;animation-delay:.5s;transform-origin:70px 96px">
+        <circle cx="70" cy="96" r="9" fill="#fff" stroke="#0f766e" stroke-width="2.4"/>
+      </g>
+      <text class="a lbl-ar t-mid" x="70" y="70" style="animation-name:rise;animation-delay:.7s">3 فبراير</text>
+      <text class="a lbl-sm t-mid" x="70" y="124" style="animation-name:rise;animation-delay:.7s">الفاتورة</text>
+      <text class="a mono t-mid" x="70" y="142" style="animation-name:rise;animation-delay:.8s">USD 10,000</text>
+
+      <g class="a" style="animation-name:pop;animation-delay:1.1s;transform-origin:200px 96px">
+        <circle cx="200" cy="96" r="9" fill="#fbf0e0" stroke="#a85a06" stroke-width="2.4"/>
+      </g>
+      <text class="a lbl-ar t-mid" x="200" y="70" style="animation-name:rise;animation-delay:1.3s">28 فبراير</text>
+      <text class="a lbl-sm t-mid" x="200" y="124" style="animation-name:rise;animation-delay:1.3s">قفل الشهر</text>
+      <text class="a mono-s t-mid" x="200" y="142" style="animation-name:rise;animation-delay:1.4s">closing rate 49.00</text>
+
+      <g class="a" style="animation-name:pop;animation-delay:1.8s;transform-origin:330px 96px">
+        <circle cx="330" cy="96" r="9" fill="#eceefb" stroke="#3b4cca" stroke-width="2.4"/>
+      </g>
+      <text class="a lbl-ar t-mid" x="330" y="70" style="animation-name:rise;animation-delay:2s">5 أبريل</text>
+      <text class="a lbl-sm t-mid" x="330" y="124" style="animation-name:rise;animation-delay:2s">الدفع</text>
+      <text class="a mono-s t-mid" x="330" y="142" style="animation-name:rise;animation-delay:2.1s">rate 49.20</text>
+
+      <text class="a lbl-sm t-mid" x="200" y="24" style="animation-name:fade;animation-delay:2.4s">شهر واحد، تلات أسعار مختلفة</text>
+    </svg>
+    <figcaption>نفس الفاتورة، والسعر اتغير تلات مرات في الطريق.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>ده مش درس محاسبة. ده اللي بيحصل جوّه النظام بالترتيب، وإنت اللي بتتسأل عنه في التذكرة.</span></div>
+  <div class="take"><span class="dot"></span><span>اللي جانبه <span class="add">إضافة</span> مش في شغلك اليومي، بس بيتسأل في الإنترفيو.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 2 · ليه فيه قفل شهر ============ -->
+<section class="slide" data-slide="2">
+  <p class="kicker">قبل ما نبدأ · ليه</p>
+  <h2>ليه الشهر بيتقفل أصلاً؟</h2>
+  <p class="en">period close</p>
+  <p class="lede">أول الشهر المدير بيسأل: الشهر اللي فات كسبنا كام؟ الرقم ده بيروح للإدارة، وللمراجع، وللضرايب. لو كل واحد يقدر يعدّل في الشهر اللي فات، الرقم ده مش رقم. عشان كده بعد يوم معين الشهر يتقفل، ومحدش يرحّل فيه تاني.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 200" role="img" aria-label="تلات شهور، فبراير مقفول بقفل">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="26" y="60" width="104" height="66" rx="11"/>
+        <text class="lbl-ar t-mid" x="78" y="84">يناير</text>
+        <text class="mono-s t-mid" x="78" y="106">closed</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.5s;transform-origin:200px 93px">
+        <rect x="148" y="60" width="104" height="66" rx="11" fill="#fbf0e0" stroke="#a85a06" stroke-width="2"/>
+        <text class="lbl-ar t-mid" x="200" y="84" style="fill:#a85a06">فبراير</text>
+        <text class="mono-s t-mid" x="200" y="106" style="fill:#a85a06">closing</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.9s">
+        <rect class="box-soft" x="270" y="60" width="104" height="66" rx="11"/>
+        <text class="lbl-ar t-mid" x="322" y="84">مارس</text>
+        <text class="mono-s t-mid" x="322" y="106">open</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.6s;transform-origin:200px 42px">
+        <path d="M190 30v-8a10 10 0 0 1 20 0v8" fill="none" stroke="#a85a06" stroke-width="2.6"/>
+        <rect x="184" y="30" width="32" height="24" rx="5" fill="#fff" stroke="#a85a06" stroke-width="2.4"/>
+        <circle cx="200" cy="42" r="2.6" fill="#a85a06"/>
+      </g>
+      <text class="a lbl-sm t-mid" x="200" y="150" style="animation-name:fade;animation-delay:2s">بعد القفل: مفيش ترحيل ولا تعديل في الفترة دي</text>
+      <text class="a lbl-sm t-mid" x="200" y="176" style="animation-name:fade;animation-delay:2.2s">أي تصحيح بعد كده بيتعمل بقيد جديد، مش بتعديل القديم</text>
+    </svg>
+    <figcaption>القفل مش تعقيد. هو اللي بيخلّي الرقم يبقى رقم.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>اللي بيتقفل هو الفترة (period)، مش المستند. الفاتورة تفضل موجودة زي ما هي.</span></div>
+  <div class="take"><span class="dot"></span><span>وقبل ما يتقفل، فيه شغل بيتعمل. الشغل ده هو الحلقة دي: تحويل الأسعار، إعادة التقييم، والاستحقاقات.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 3 · تلات عملات ============ -->
+<section class="slide" data-slide="3">
+  <p class="kicker">أول حاجة · العملة</p>
+  <h2>الفاتورة بالدولار، والدفاتر بالجنيه</h2>
+  <p class="en">functional vs transaction currency</p>
+  <p class="lede">الشركة بتشتري بالدولار، بس دفترها مكتوب بالجنيه. والنظام مش بيقدر يجمع جنيه ودولار في نفس العمود. فكل مستند بيتسجل مرتين: بالعملة اللي مكتوبة في الورقة، وبعملة الدفاتر.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="مستند بالدولار بيتحول لعملة الدفاتر بالجنيه">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="86" y="14" width="228" height="54" rx="12"/>
+        <text class="lbl-sm t-mid" x="200" y="34">الورقة اللي وصلت</text>
+        <text class="mono t-mid" x="200" y="54" style="font-size:15px">USD 10,000</text>
+      </g>
+      <text class="a lbl-sm t-mid" x="200" y="86" style="animation-name:fade;animation-delay:.5s">transaction currency</text>
+
+      <g class="a" style="animation-name:pop;animation-delay:.9s;transform-origin:200px 120px">
+        <rect x="140" y="104" width="120" height="30" rx="8" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="mono t-mid" x="200" y="119" style="font-size:12px">rate 48.50</text>
+      </g>
+      <line class="a" x1="200" y1="138" x2="200" y2="156" stroke="#9dcfc8" stroke-width="2" stroke-dasharray="18" stroke-dashoffset="18" style="animation-name:draw;animation-delay:1.3s;--len:18"/>
+
+      <g class="a" style="animation-name:rise;animation-delay:1.6s">
+        <rect x="86" y="160" width="228" height="54" rx="12" fill="#eef6f5" stroke="#0f766e" stroke-width="2"/>
+        <text class="lbl-sm t-mid" x="200" y="180" style="fill:#0b5f59">اللي اتسجل في الدفاتر</text>
+        <text class="mono t-mid" x="200" y="200" style="font-size:15px">EGP 485,000</text>
+      </g>
+    </svg>
+    <figcaption>الرقمين بيفضلوا مع بعض على المستند. واحد للمتابعة، وواحد للدفاتر.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>عملة الدفاتر اسمها functional currency، وبتتحدد للشركة مرة واحدة. كل تقرير مالي بيطلع بيها.</span></div>
+  <div class="take"><span class="dot"></span><span>زي مكتب بيتكلم عربي: أي ورقة جايّة بالإنجليزي بتتترجم عند الباب، والأصل بيفضل مرفق.</span></div>
+  <div class="take"><span class="dot"></span><span>لو سألوك: العميل بيشتري بالدولار والدفاتر بالجنيه، إيه اللي بيتسجل في الـ GL؟ الاتنين، بس الـ GL بيحاسب بالجنيه.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 4 · جدول الأسعار ============ -->
+<section class="slide" data-slide="4">
+  <p class="kicker">قبل الترحيل · السعر</p>
+  <h2>السعر مش رقم، ده سطر في جدول</h2>
+  <p class="en">exchange rate table</p>
+  <p class="lede">عشان النظام يحوّل، محتاج سعر. والسعر بيتغير كل يوم، وفيه أكتر من نوع سعر. فالنظام مش بيدوّر على «سعر النهاردة»، بيدوّر على السعر اللي كان ساري في تاريخ معيّن، ومن نوع معيّن.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 210" role="img" aria-label="جدول أسعار فيه أنواع وتواريخ">
+      <g class="a" style="animation-name:fade;animation-delay:.1s">
+        <rect class="box-soft" x="24" y="16" width="352" height="176" rx="12"/>
+        <rect x="24" y="16" width="352" height="32" rx="12" fill="#f2f4f6"/>
+        <rect x="24" y="36" width="352" height="12" fill="#f2f4f6"/>
+        <line x1="24" y1="48" x2="376" y2="48" stroke="#d5d7db" stroke-width="1"/>
+      </g>
+      <text class="lbl-sm t-mid" x="330" y="33">النوع</text>
+      <text class="lbl-sm t-mid" x="212" y="33">التاريخ</text>
+      <text class="lbl-sm t-mid" x="96" y="33">السعر</text>
+
+      <g class="a" style="animation-name:rise;animation-delay:.5s">
+        <text class="mono-s t-mid" x="96" y="70">48.50</text>
+        <text class="mono-s t-mid" x="212" y="70">2026-02-03</text>
+        <text class="mono-s t-mid" x="322" y="70">SPOT</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.9s">
+        <text class="mono-s t-mid" x="96" y="98">48.70</text>
+        <text class="mono-s t-mid" x="212" y="98">2026-02-04</text>
+        <text class="mono-s t-mid" x="322" y="98">SPOT</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.3s">
+        <text class="mono-s t-mid" x="96" y="126">48.60</text>
+        <text class="mono-s t-mid" x="212" y="126">فبراير</text>
+        <text class="mono-s t-mid" x="322" y="126">AVERAGE</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.8s;transform-origin:200px 154px">
+        <rect x="28" y="140" width="344" height="30" rx="7" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.6"/>
+        <text class="mono-s t-mid" x="96" y="155" style="fill:#a85a06">49.00</text>
+        <text class="mono-s t-mid" x="212" y="155" style="fill:#a85a06">2026-02-28</text>
+        <text class="mono-s t-mid" x="322" y="155" style="fill:#a85a06">CLOSING</text>
+      </g>
+      <text class="a lbl-sm t-mid" x="200" y="186" style="animation-name:fade;animation-delay:2.2s">نفس اليوم ممكن يكون فيه أكتر من سعر، وكل واحد ليه استخدام</text>
+    </svg>
+    <figcaption>الفاتورة بتاخد SPOT تاريخ المستند. القفل بياخد CLOSING. التقارير بتاخد AVERAGE.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>أشهر تذكرة: «الفاتورة اتحسبت بسعر غلط». قبل ما تدوّر في الكود، بص على سطر السعر: النوع والتاريخ.</span></div>
+  <div class="take"><span class="dot"></span><span>النظام بياخد السعر حسب <b>document date</b> أو <b>posting date</b>، وده إعداد في الـ setup. لو الاتنين مختلفين، النتيجة بتختلف.</span></div>
+  <div class="take"><span class="dot"></span><span>وفيه <b>rate type</b> للبيع و<b>rate type</b> للشراء. لو المستند خد نوع البيع وهو شراء، الفرق بسيط ومش باين، وده اللي بيتعب في التتبع.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 5 · الترحيل ============ -->
+<section class="slide" data-slide="5">
+  <p class="kicker">3 فبراير · الترحيل</p>
+  <h2>يوم الترحيل: قيد واحد، رقمين</h2>
+  <p class="en">posting a foreign invoice</p>
+  <p class="lede">المحاسب رحّل الفاتورة. النظام حوّل الـ 10,000 دولار بسعر 3 فبراير، وطلع قيد بالجنيه. من اللحظة دي، الـ GL مش عارف حاجة عن الدولار. اللي بيعرف هو المستند نفسه.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 220" role="img" aria-label="قيد اليومية بالجنيه والمستند بالدولار">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="20" y="20" width="256" height="120" rx="12"/>
+        <text class="lbl-sm t-rs" x="34" y="40">Journal · 2026-02-03</text>
+        <line x1="32" y1="50" x2="264" y2="50" stroke="#e3e4e8" stroke-width="1"/>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.6s">
+        <text class="lbl-ar t-rs" x="34" y="72">مدين · Inventory</text>
+        <text class="mono t-end" x="262" y="72">485,000</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1s">
+        <text class="lbl-ar t-rs" x="34" y="100">دائن · Supplier</text>
+        <text class="mono t-end" x="262" y="100">485,000</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.4s">
+        <text class="mono-s t-rs" x="34" y="124">EGP · functional currency only</text>
+      </g>
+
+      <g class="a" style="animation-name:pop;animation-delay:1.9s;transform-origin:330px 80px">
+        <rect x="288" y="44" width="92" height="72" rx="11" fill="#eef6f5" stroke="#0f766e" stroke-width="1.8"/>
+        <text class="lbl-sm t-mid" x="334" y="64" style="fill:#0b5f59">المستند</text>
+        <text class="mono t-mid" x="334" y="86" style="font-size:12px">USD 10,000</text>
+        <text class="mono-s t-mid" x="334" y="104">@ 48.50</text>
+      </g>
+
+      <g class="a" style="animation-name:fade;animation-delay:2.4s">
+        <text class="lbl-sm t-mid" x="200" y="170">من هنا ورايح: الـ GL بيتكلم جنيه. الدولار بيفضل على المستند للمتابعة والدفع.</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:2.8s">
+        <text class="mono-s t-mid" x="200" y="196">open item: 10,000 USD = 485,000 EGP</text>
+      </g>
+    </svg>
+    <figcaption>القيد بالجنيه، والرصيد المفتوح على المورد محفوظ بالاتنين.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>الفرق بين المبلغ بالعملة الأصلية والمبلغ بالجنيه مش فرق عملة. ده مجرد تحويل بسعر يوم الترحيل.</span></div>
+  <div class="take"><span class="dot"></span><span>لو رحّلت الفاتورة بتاريخ 3 فبراير والسعر اتغير يوم 5، مش المفروض يفرق: النظام بياخد سعر تاريخ الترحيل.</span></div>
+  <div class="take"><span class="dot"></span><span>لو الأرصدة بالدولار ظاهرة بالجنيه في كشف المورد، يبقى ده الـ <b>base amount</b> اللي اتسجل، مش تقييم جديد.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 6 · إعادة التقييم ============ -->
+<section class="slide" data-slide="6">
+  <p class="kicker">28 فبراير · القفل</p>
+  <h2>آخر الشهر: الفاتورة لسه مفتوحة</h2>
+  <p class="en">unrealized revaluation</p>
+  <p class="lede">يوم القفل، الفاتورة دي لسه متدفعتش. النظام لازم يجاوب سؤال: لو قفلنا النهاردة، المورد اللي عليه فلوس بياخد كام بالجنيه؟ بسعر 28 فبراير، مش بسعر 3 فبراير.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 240" role="img" aria-label="رصيد المورد اتقيّم من جديد بسعر الإقفال والفرق خمسة آلاف">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="24" y="20" width="352" height="46" rx="10"/>
+        <text class="lbl-ar t-rs" x="40" y="43">الرصيد المسجل</text>
+        <text class="mono t-end" x="360" y="43">485,000</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.7s">
+        <rect x="24" y="76" width="352" height="46" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-ar t-rs" x="40" y="99" style="fill:#a85a06">بسعر الإقفال 49.00</text>
+        <text class="mono t-end" x="360" y="99" style="fill:#a85a06">490,000</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.4s;transform-origin:200px 145px">
+        <rect x="126" y="128" width="148" height="34" rx="9" fill="#fff" stroke="#b3261e" stroke-width="2"/>
+        <text class="mono t-mid" x="200" y="145" style="font-size:12.5px;fill:#8f1d17">difference 5,000</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.9s">
+        <rect class="box-soft" x="40" y="176" width="320" height="48" rx="10"/>
+        <text class="lbl-ar t-mid" x="200" y="196">Dr · Exchange difference 5,000</text>
+        <text class="lbl-ar t-mid" x="200" y="214">Cr · Supplier 5,000</text>
+      </g>
+    </svg>
+    <figcaption>نفس الرصيد، بسعر النهاردة. الفرق لسه مش فلوس خرجت.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>اسمه <b>unrealized</b> لأن مفيش دفع حصل. ده تقدير: لو دفعنا النهاردة هناخد كام.</span></div>
+  <div class="take"><span class="dot"></span><span>النظام بيعيد تقييم الأرصدة المفتوحة بالعملة الأجنبية كلها: موردين، عملاء، بنوك، وسلف. مرة واحدة، في شاشة اسمها revaluation run.</span></div>
+  <div class="take"><span class="dot"></span><span>الـ run بيطلع قيد واحد مجمّع، أو قيد لكل حساب. في التقارير، بتشوفه سطر واحد اسمه exchange difference.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 7 · العكس ============ -->
+<section class="slide" data-slide="7">
+  <p class="kicker">1 مارس · أول الشهر الجديد</p>
+  <h2>القيد ده بيتقلب لوحده</h2>
+  <p class="en">auto-reverse</p>
+  <p class="lede">قيد إعادة التقييم بيتعمل بـ auto-reverse: النظام بيعمل قيد عكسي أول يوم في الشهر الجديد. السبب بسيط: الشهر الجديد لازم يبدأ من الرصيد الحقيقي، والتقييم بيتحسب من جديد آخر الشهر الجديد.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="قيد 28 فبراير وعكسه 1 مارس">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="18" y="24" width="176" height="86" rx="11"/>
+        <text class="lbl-sm t-mid" x="106" y="44">28 فبراير</text>
+        <text class="mono-s t-mid" x="106" y="66">Dr Exchange 5,000</text>
+        <text class="mono-s t-mid" x="106" y="86">Cr Supplier 5,000</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.7s;transform-origin:200px 67px">
+        <rect x="204" y="24" width="176" height="86" rx="11" fill="#eceefb" stroke="#3b4cca" stroke-width="1.8"/>
+        <text class="lbl-sm t-mid" x="292" y="44" style="fill:#2f3ea8">1 مارس · تلقائي</text>
+        <text class="mono-s t-mid" x="292" y="66" style="fill:#2f3ea8">Dr Supplier 5,000</text>
+        <text class="mono-s t-mid" x="292" y="86" style="fill:#2f3ea8">Cr Exchange 5,000</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:1.3s">
+        <text class="lbl-sm t-mid" x="200" y="136">الرصيد رجع 485,000 في أول مارس</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.8s">
+        <rect class="box-soft" x="60" y="156" width="280" height="52" rx="10"/>
+        <text class="lbl-ar t-mid" x="200" y="176">آخر مارس: تقييم جديد بسعر 31 مارس</text>
+        <text class="mono-s t-mid" x="200" y="196">لو مفيش عكس: التقييم بيتضاعف</text>
+      </g>
+    </svg>
+    <figcaption>قيد بيتعمل وقيد بيرجّعه. عشان كده التقييم بيتحسب من الأول كل شهر.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>تذكرة متكررة: «أرصدة الموردين بقت مضاعفة». أول حاجة تشوفها: قيد إعادة التقييم اتعكس ولا لأ.</span></div>
+  <div class="take"><span class="dot"></span><span>ونفس الفكرة بتتكرر مع الاستحقاقات (accruals). أي قيد تقديري بيتعمل بـ reverse، عشان الشهر الجديد ما يبدأش بتقدير قديم.</span></div>
+  <div class="take"><span class="dot"></span><span>في النظام ده إعداد في الـ setup: هل العكس بيتعمل على مستوى الحساب ولا على مستوى كل سطر. الغلط فيه بيخلّي الأرصدة مش مطابقة.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 8 · الدفع · الفرق المحقق ============ -->
+<section class="slide" data-slide="8">
+  <p class="kicker">5 أبريل · الدفع</p>
+  <h2>دفعنا، وطلع فرق</h2>
+  <p class="en">realized exchange difference</p>
+  <p class="lede">الشركة دفعت يوم 5 أبريل. ساعتها الدولار بقى 49.20. الفاتورة اتسجلت بـ 485,000 جنيه، والدفع خرج بـ 492,000 جنيه. نفس الـ 10,000 دولار، بس فلوس أكتر بـ 7,000 جنيه.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 230" role="img" aria-label="الفاتورة 485 ألف والدفع 492 ألف والفرق 7 آلاف خسارة">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box" x="24" y="24" width="160" height="72" rx="11"/>
+        <text class="lbl-sm t-mid" x="104" y="46">اتسجلت بيه</text>
+        <text class="mono t-mid" x="104" y="70" style="font-size:14px">485,000</text>
+        <text class="mono-s t-mid" x="104" y="86">@ 48.50</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.6s">
+        <rect x="216" y="24" width="160" height="72" rx="11" fill="#fbeae8" stroke="#b3261e" stroke-width="1.8"/>
+        <text class="lbl-sm t-mid" x="296" y="46" style="fill:#8f1d17">اتدفعت بيه</text>
+        <text class="mono t-mid" x="296" y="70" style="font-size:14px;fill:#8f1d17">492,000</text>
+        <text class="mono-s t-mid" x="296" y="86" style="fill:#8f1d17">@ 49.20</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.2s;transform-origin:200px 132px">
+        <rect x="126" y="112" width="148" height="40" rx="10" fill="#fff" stroke="#b3261e" stroke-width="2"/>
+        <text class="mono t-mid" x="200" y="132" style="font-size:13px;fill:#8f1d17">difference 7,000</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.8s">
+        <rect class="box-soft" x="60" y="172" width="280" height="44" rx="10"/>
+        <text class="lbl-ar t-mid" x="200" y="194">Dr · Exchange difference (loss) 7,000</text>
+      </g>
+    </svg>
+    <figcaption>الفرق مش خطأ في الترحيل. ده السعر اتغير بين الفاتورة والدفع.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>اسمه <b>realized</b> لأنه اتحقق: الفلوس خرجت فعلاً، والفرق بقى حقيقي مش تقدير.</span></div>
+  <div class="take"><span class="dot"></span><span>الفرق بيروح لحساب فروق عملة (gain/loss)، مش على المخزون. تكلفة البضاعة تفضل 485,000.</span></div>
+  <div class="take"><span class="dot"></span><span>لو دفعنا جزء من الفاتورة، الفرق بيتحسب على الجزء المدفوع بس، والباقي يفضل مفتوح.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<!-- ============ 9 · الاستحقاقات ============ -->
+<section class="slide" data-slide="9">
+  <p class="kicker">28 فبراير · التقدير</p>
+  <h2>مصروف الشهر اللي فاتورته لسه مجتش</h2>
+  <p class="en">accrual</p>
+  <p class="lede">كهربا فبراير حوالي 12,000 جنيه، والفاتورة بتوصل يوم 10 مارس. لو استنينا الفاتورة، مصروف فبراير هيطلع ناقص، ومارس هيشيل مصروف مش بتاعه. فالفرق مش سعر هنا، الفرق وقت.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 240" role="img" aria-label="استحقاق آخر فبراير وعكسه أول مارس والفاتورة الحقيقية في مارس">
+      <line x1="40" y1="46" x2="366" y2="46" stroke="#d5d7db" stroke-width="2"/>
+      <g class="a" style="animation-name:pop;animation-delay:.1s;transform-origin:80px 46px">
+        <circle cx="80" cy="46" r="7" fill="#fff" stroke="#a85a06" stroke-width="2.4"/>
+        <text class="lbl-sm t-mid" x="80" y="26">28 فبراير</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:.7s;transform-origin:200px 46px">
+        <circle cx="200" cy="46" r="7" fill="#fff" stroke="#3b4cca" stroke-width="2.4"/>
+        <text class="lbl-sm t-mid" x="200" y="26">1 مارس</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.3s;transform-origin:320px 46px">
+        <circle cx="320" cy="46" r="7" fill="#fff" stroke="#0f766e" stroke-width="2.4"/>
+        <text class="lbl-sm t-mid" x="320" y="26">10 مارس</text>
+      </g>
+
+      <g class="a" style="animation-name:rise;animation-delay:.4s">
+        <rect x="14" y="70" width="132" height="76" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.6"/>
+        <text class="lbl-ar t-mid" x="80" y="92" style="fill:#a85a06;font-size:12px">accrual</text>
+        <text class="mono-s t-mid" x="80" y="114">Dr Expense</text>
+        <text class="mono-s t-mid" x="80" y="132">Cr Accrual</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1s">
+        <rect x="156" y="70" width="132" height="76" rx="10" fill="#eceefb" stroke="#3b4cca" stroke-width="1.6"/>
+        <text class="lbl-ar t-mid" x="222" y="92" style="fill:#2f3ea8;font-size:12px">reverse</text>
+        <text class="mono-s t-mid" x="222" y="114" style="fill:#2f3ea8">Dr Accrual</text>
+        <text class="mono-s t-mid" x="222" y="132" style="fill:#2f3ea8">Cr Expense</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.6s">
+        <rect x="298" y="70" width="88" height="76" rx="10" fill="#eef6f5" stroke="#0f766e" stroke-width="1.6"/>
+        <text class="lbl-ar t-mid" x="342" y="92" style="fill:#0b5f59;font-size:12px">الفاتورة</text>
+        <text class="mono-s t-mid" x="342" y="114" style="fill:#0b5f59">12,000</text>
+        <text class="mono-s t-mid" x="342" y="132" style="fill:#0b5f59">March</text>
+      </g>
+
+      <g class="a" style="animation-name:fade;animation-delay:2.2s">
+        <text class="lbl-sm t-mid" x="200" y="176">فبراير خد المصروف، ومارس خد الفاتورة</text>
+      </g>
+      <g class="a" style="animation-name:fade;animation-delay:2.5s">
+        <text class="lbl-sm t-mid" x="200" y="202">نفس منطق إعادة التقييم: قيد تقديري بيتقلب أول الشهر</text>
+      </g>
+    </svg>
+    <figcaption>الاستحقاق بيحط المصروف في شهره، والعكس بيمنع الاحتساب مرتين.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>نفس الفكرة بتتكرر مع البضاعة اللي وصلت والفاتورة لسه: <b>GRNI</b> — goods received not invoiced.</span></div>
+  <div class="take"><span class="dot"></span><span>الفرق بينه وبين إعادة التقييم: ده بسبب <b>الوقت</b>، وده بسبب <b>السعر</b>. الشكل واحد: قيد تقديري + عكس.</span></div>
+  <div class="take"><span class="dot"></span><span>لو الاستحقاق اتعمل مرتين، المصروف بيتضاعف. أول حاجة تبص عليها في تذكرة «المصروف عالي»: accrual مكرر.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 10 · Checklist ============ -->
+<section class="slide" data-slide="10">
+  <p class="kicker">قبل القفل · الترتيب</p>
+  <h2>الست خطوات بالترتيب</h2>
+  <p class="en">close checklist</p>
+  <p class="lede">القفل مش زرار. قبله فيه شغل بالترتيب ده. ولو خطوة اتخطّت، الرقم بيطلع غلط، والمراجع بيلاقيها بعدين.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 300" role="img" aria-label="ست خطوات القفل بالترتيب">
+      <g class="a" style="animation-name:rise;animation-delay:.1s">
+        <rect class="box-soft" x="30" y="14" width="340" height="38" rx="9"/>
+        <text class="mono-s t-mid" x="58" y="33">1</text>
+        <text class="lbl-ar t-rs" x="80" y="33">Cut-off: كل مستندات الشهر دخلت، ومفيش مستند الشهر الجديد اتسرّب</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.45s">
+        <rect class="box-soft" x="30" y="60" width="340" height="38" rx="9"/>
+        <text class="mono-s t-mid" x="58" y="79">2</text>
+        <text class="lbl-ar t-rs" x="80" y="79">مطابقة الـ subledger مع الـ GL: الموردين، العملاء، المخزون</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:.8s">
+        <rect x="30" y="106" width="340" height="38" rx="9" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.6"/>
+        <text class="mono-s t-mid" x="58" y="125" style="fill:#a85a06">3</text>
+        <text class="lbl-ar t-rs" x="80" y="125" style="fill:#a85a06">إعادة تقييم أرصدة العملات بسعر الإقفال</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.15s">
+        <rect class="box-soft" x="30" y="152" width="340" height="38" rx="9"/>
+        <text class="mono-s t-mid" x="58" y="171">4</text>
+        <text class="lbl-ar t-rs" x="80" y="171">الاستحقاقات والإهلاك والقيود التقديرية التانية</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.5s">
+        <rect class="box-soft" x="30" y="198" width="340" height="38" rx="9"/>
+        <text class="mono-s t-mid" x="58" y="217">5</text>
+        <text class="lbl-ar t-rs" x="80" y="217">مراجعة ميزان المراجعة والحركات الغريبة قبل ما يتقفل</text>
+      </g>
+      <g class="a" style="animation-name:pop;animation-delay:1.9s;transform-origin:200px 265px">
+        <rect x="30" y="244" width="340" height="42" rx="9" fill="#eef6f5" stroke="#0f766e" stroke-width="2"/>
+        <text class="mono-s t-mid" x="58" y="265" style="fill:#0b5f59">6</text>
+        <text class="lbl-ar t-rs" x="80" y="265" style="fill:#0b5f59">قفل الفترة، وتسجيل مين قفلها وإمتى</text>
+      </g>
+    </svg>
+    <figcaption>الترتيب مش اختياري: إعادة التقييم قبل المطابقة بتخلّي المطابقة غلط.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>كل خطوة ليها تقرير بيطلع من النظام. التقرير ده هو إثباتك إن الشغل اتعمل.</span></div>
+  <div class="take"><span class="dot"></span><span>إنت كـ support مش بتعمل الخطوات دي. إنت اللي بيتسأل «الشهر اتقفل ولا لأ؟» و«مين فتحه تاني؟».</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+
+<!-- ============ 11 · التذكرة ============ -->
+<section class="slide" data-slide="11">
+  <p class="kicker">3 مارس · التذكرة</p>
+  <h2>«مش قادر أعدّل فاتورة فبراير»</h2>
+  <p class="en">the period lock ticket</p>
+  <p class="lede">يوزر بيدق. الشاشة بتقول: الفترة مقفولة. ده مش bug، ده النظام شغال صح. السؤال اللي بيحدد الحل كله: التعديل ده تصحيح للشهر اللي فات، ولا مصروف الشهر ده؟</p>
+
+  <figure>
+    <svg viewBox="0 0 400 260" role="img" aria-label="رسالة الفترة مقفولة وقرارين">
+      <g class="a" style="animation-name:pop;animation-delay:.1s;transform-origin:200px 42px">
+        <rect x="60" y="14" width="280" height="56" rx="10" fill="#fbeae8" stroke="#b3261e" stroke-width="2"/>
+        <text class="lbl-ar t-mid" x="200" y="36" style="fill:#8f1d17">الفترة مقفولة</text>
+        <text class="mono-s t-mid" x="200" y="56" style="fill:#8f1d17">period 2026-02 is closed</text>
+      </g>
+      <line class="a" x1="200" y1="70" x2="200" y2="92" stroke="#c6c9cf" stroke-width="2" stroke-dasharray="22" stroke-dashoffset="22" style="animation-name:draw;animation-delay:.7s;--len:22"/>
+
+      <g class="a" style="animation-name:rise;animation-delay:1s">
+        <rect class="box" x="20" y="96" width="170" height="76" rx="10"/>
+        <text class="lbl-ar t-mid" x="105" y="118">مصروف مارس؟</text>
+        <text class="lbl-sm t-mid" x="105" y="142">يرحّل في مارس</text>
+        <text class="mono-s t-mid" x="105" y="160">no reopen</text>
+      </g>
+      <g class="a" style="animation-name:rise;animation-delay:1.4s">
+        <rect x="210" y="96" width="170" height="76" rx="10" fill="#fbf0e0" stroke="#a85a06" stroke-width="1.8"/>
+        <text class="lbl-ar t-mid" x="295" y="118" style="fill:#a85a06">تصحيح لفبراير؟</text>
+        <text class="lbl-sm t-mid" x="295" y="142" style="fill:#a85a06">فتح بإذن + قيد تصحيح</text>
+        <text class="mono-s t-mid" x="295" y="160" style="fill:#a85a06">then re-close</text>
+      </g>
+
+      <g class="a" style="animation-name:fade;animation-delay:2s">
+        <rect class="box-soft" x="20" y="192" width="360" height="46" rx="10"/>
+        <text class="lbl-ar t-mid" x="200" y="212">القرار ده مش بتاعك. بتاع المحاسب المسؤول.</text>
+        <text class="lbl-sm t-mid" x="200" y="230">إنت اللي بتوصل له الحالتين بوضوح، وتنفّذ.</text>
+      </g>
+    </svg>
+    <figcaption>نفس التذكرة ليها حلين. اللي بيفرّق هو سبب التعديل.</figcaption>
+  </figure>
+  <div class="take"><span class="dot"></span><span>في معظم الحالات: المستند يرحّل في مارس، ومحدش يفتح فبراير. التصحيح الحقيقي هو الاستثناء.</span></div>
+  <div class="take"><span class="dot"></span><span>لو الفتح اتم، لازم يبان: مين فتح، إمتى، وليه، وقفل تاني إمتى. الـ <b>audit trail</b> هو اللي بيحميك.</span></div>
+  <div class="take"><span class="dot"></span><span>ولو المستخدم بيقول «الأرقام غلط في التقرير»: اسأل الأول هو شايف تقرير قبل القفل ولا بعده. تقارير كتير بتتحفظ وقت القفل.</span></div>
+  <button class="replay" type="button" data-replay>↻ شغّل الحركة تاني</button>
+</section>
+<style>
+.quiz .q{border-top:1px solid var(--line);padding:16px 0 4px}
+.quiz .q:first-of-type{border-top:0;padding-top:4px}
+.q-text{display:flex;gap:9px;align-items:flex-start;font-size:15.5px;font-weight:700;margin:0 0 10px;line-height:1.5}
+.q-num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;margin-top:2px}
+.opts{display:grid;gap:8px}
+.opt{text-align:right;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 13px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer}
+.opt:active{background:var(--soft)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#0f766e;background:#e6f2f0;color:#0b5f59;font-weight:700}
+.opt.wrong{border-color:#b3261e;background:#fbeae8;color:#8f1d17}
+.why{font-size:13.5px;margin:9px 0 0;padding:9px 11px;border-radius:10px;background:var(--soft);color:#3a4048;line-height:1.6}
+.why.ok{background:#e6f2f0;color:#0b5f59}
+.why.no{background:#fbeae8;color:#8f1d17}
+.score{font-size:14px;color:#3a4048;margin:18px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--soft);font-weight:700}
+</style>
+
+<!-- ============ 12 · اختبر نفسك ============ -->
+<section class="slide" data-slide="12">
+  <p class="kicker">اختبر نفسك</p>
+  <h2>8 أسئلة على اللي شفته</h2>
+  <p class="en">self-check</p>
+  <p class="lede">كل سؤال ليه إجابة واحدة صح. أول ما تختار، هتعرف صح ولا غلط وليه.</p>
+  <div class="quiz" id="quiz">
+    <div class="q" data-answer="1" data-why="الـ GL بيتكلم بعملة الدفاتر بس. المبلغ الأصلي بيفضل على المستند للمتابعة، والتحويل بيتم بسعر تاريخ الترحيل.">
+      <p class="q-text"><span class="q-num">1</span><span>فاتورة بالدولار والدفاتر بالجنيه. اللي بيتسجل في الـ GL إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">المبلغ بالدولار زي ما هو</button>
+        <button class="opt" type="button">المبلغ بالجنيه بسعر تاريخ الترحيل</button>
+        <button class="opt" type="button">الاتنين في نفس القيد بنفس العمود</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="realized يعني الفلوس اتحركت والفرق بقى حقيقي. unrealized تقدير آخر الشهر على الأرصدة اللي لسه مفتوحة.">
+      <p class="q-text"><span class="q-num">2</span><span>إيه الفرق بين realized و unrealized؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">realized لما الدفع يحصل، وunrealized تقدير آخر الشهر</button>
+        <button class="opt" type="button">realized في القيد، وunrealized في التقرير بس</button>
+        <button class="opt" type="button">مفيش فرق، اسمين لنفس الحاجة</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="لو القيد ما اتعكسش، الشهر الجديد بيبدأ برصيد متقيّم، والتقييم الجديد بيتحسب فوقه، فالأرصدة بتتضاعف.">
+      <p class="q-text"><span class="q-num">3</span><span>قيد إعادة التقييم بيتعمل auto-reverse ليه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">عشان يقلل الضرايب</button>
+        <button class="opt" type="button">عشان الشهر الجديد يبدأ من الرصيد الأصلي والتقييم يتحسب من جديد</button>
+        <button class="opt" type="button">عشان يتشال من التقارير خالص</button>
+      </div>
+    </div>
+    <div class="q" data-answer="0" data-why="أرصدة مضاعفة آخر الشهر أشهر علامة على قيد إعادة تقييم ما اتعكسش. ده أول حاجة تشوفها قبل أي حاجة تانية.">
+      <p class="q-text"><span class="q-num">4</span><span>تذكرة: أرصدة الموردين مضاعفة آخر الشهر. أول حاجة تبص عليها؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">قيد إعادة التقييم اتعكس ولا لأ</button>
+        <button class="opt" type="button">كلمة سر اليوزر</button>
+        <button class="opt" type="button">نسخة الداتابيز الاحتياطية</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="أغلب «السعر الغلط» مش مشكلة في النظام: نوع السعر أو التاريخ اللي النظام خده. اتأكد من الاتنين قبل أي تعديل.">
+      <p class="q-text"><span class="q-num">5</span><span>«الفاتورة اتحسبت بسعر غلط». تبدأ منين؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تعدّل في الكود على طول</button>
+        <button class="opt" type="button">سطر السعر: النوع والتاريخ اللي النظام خده</button>
+        <button class="opt" type="button">تعمل قيد تصحيح فورًا</button>
+      </div>
+    </div>
+    <div class="q" data-answer="2" data-why="المصروف بتاع فبراير، بس الفاتورة بتوصل مارس. فالاستحقاق يحطه في فبراير، والعكس أول مارس يمنع الاحتساب مرتين، والفاتورة الحقيقية ترحّل في مارس.">
+      <p class="q-text"><span class="q-num">6</span><span>كهربا فبراير وصلت فاتورتها 10 مارس. الصح إيه؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">تتسجل في فبراير لأنها مصروف فبراير</button>
+        <button class="opt" type="button">تتسجل في مارس لأن الفاتورة وصلت في مارس</button>
+        <button class="opt" type="button">accrual آخر فبراير، عكس أول مارس، والفاتورة الحقيقية في مارس</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="الفرق بيروح لحساب فروق عملة. تكلفة البضاعة تفضل بسعر يوم الترحيل، والمخزون ما بيتحركش.">
+      <p class="q-text"><span class="q-num">7</span><span>الفرق المحقق بين الفاتورة والدفع بيروح فين؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">على المخزون، لأن دي تكلفة البضاعة</button>
+        <button class="opt" type="button">حساب فروق عملة (gain / loss)</button>
+        <button class="opt" type="button">رأس المال</button>
+      </div>
+    </div>
+    <div class="q" data-answer="1" data-why="القفل بيحمي الرقم اللي اتسلّم للإدارة والمراجع والضرايب. من غيره، أي رقم بيتغير بعد ما حد بنى عليه قرار.">
+      <p class="q-text"><span class="q-num">8</span><span>ليه الفترة بتتقفل أصلاً؟</span></p>
+      <div class="opts">
+        <button class="opt" type="button">عشان تمنع المستخدمين من الشغل</button>
+        <button class="opt" type="button">عشان الرقم اللي اتسلّم يفضل ثابت</button>
+        <button class="opt" type="button">عشان الداتابيز تبقى أسرع</button>
+      </div>
+    </div>
+
+    <p class="score" id="score" role="status">جاوبت 0 من 8، وصح 0.</p>
+    <button class="replay" type="button" id="reset">↻ جرّب من الأول</button>
+  </div>
+  <div class="take"><span class="dot"></span><span>الحلقة الجاية: subledger vs GL — ليه ميزان المراجعة موزون والـ aging مش موزون.</span></div>
+</section>
+  </main>
+  <nav class="nav">
+    <button class="btn" type="button" id="prev">اللي قبله</button>
+    <button class="btn primary" type="button" id="next">اللي بعده</button>
+  </nav>
+</div>
+<script>
+(function(){
+  var slides = [].slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  var count = document.getElementById('count');
+  var bar = document.getElementById('bar');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function(s, k){
+      s.classList.toggle('active', k === i);
+      s.classList.remove('go');
+    });
+    var s = slides[i];
+    void s.offsetWidth;
+    s.classList.add('go');
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    window.scrollTo(0, 0);
+    try { if (history.replaceState) history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  function replay(){
+    var s = slides[i];
+    s.classList.remove('go');
+    void s.offsetWidth;
+    s.classList.add('go');
+  }
+
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  [].slice.call(document.querySelectorAll('[data-replay]')).forEach(function(b){
+    b.addEventListener('click', replay);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown') { show(i + 1); }
+    else if (e.key === 'ArrowRight' || e.key === 'PageUp') { show(i - 1); }
+    else if (e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'r' || e.key === 'R') { replay(); }
+  });
+  var sx = 0, sy = 0;
+  document.addEventListener('touchstart', function(e){
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, {passive: true});
+  document.addEventListener('touchend', function(e){
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dy) < 55) { show(dx < 0 ? i + 1 : i - 1); }
+  }, {passive: true});
+
+  var answered = 0, correct = 0;
+  var score = document.getElementById('score');
+  [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+    var ans = parseInt(q.getAttribute('data-answer'), 10);
+    var why = q.getAttribute('data-why');
+    var opts = [].slice.call(q.querySelectorAll('.opt'));
+    var done = false;
+    opts.forEach(function(btn, k){
+      btn.addEventListener('click', function(){
+        if (done) return;
+        done = true;
+        opts.forEach(function(o, j){
+          o.disabled = true;
+          if (j === ans) o.classList.add('right');
+          if (j === k && k !== ans) o.classList.add('wrong');
+        });
+        var note = document.createElement('p');
+        note.className = 'why ' + (k === ans ? 'ok' : 'no');
+        note.textContent = (k === ans ? 'صح. ' : 'مش صح. ') + why;
+        q.appendChild(note);
+        answered++;
+        if (k === ans) correct++;
+        score.textContent = 'جاوبت ' + answered + ' من 8، وصح ' + correct + '.';
+      });
+    });
+  });
+  document.getElementById('reset').addEventListener('click', function(){
+    answered = 0; correct = 0;
+    score.textContent = 'جاوبت 0 من 8، وصح 0.';
+    [].slice.call(document.querySelectorAll('.q')).forEach(function(q){
+      [].slice.call(q.querySelectorAll('.opt')).forEach(function(o){
+        o.disabled = false; o.classList.remove('right', 'wrong');
+      });
+      var w = q.querySelector('.why');
+      if (w) w.parentNode.removeChild(w);
+      q.setAttribute('data-done', '');
+    });
+    replay();
+  });
+
+  var start = parseInt((location.hash || '').replace('#', ''), 10);
+  show(isFinite(start) && start > 0 ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>
